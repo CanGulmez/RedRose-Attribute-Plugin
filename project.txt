@@ -1,0 +1,66 @@
+Get/Set Operations
+DataInit and DataRun must be called before each Get and Set operation with the address of data arg and AIRDATA_ID(specific to package, e.g. httpd_airdata for httpd package).
+
+DataGet/Set take is declared as following int DataGet(unsigned int ctlType, void *pvArg, const char *pcFormat, ...)
+
+Parameter
+
+Description
+
+Parameter
+
+Description
+
+ctlType
+
+The Ctl(See What is a Ctl?) that we are going to use as identifier to the path we need to get/set.
+
+You can find the relative Ctl name of the path from the file lib/generated-airdata.c.
+
+pvArg
+
+DataArg that libairdata will use internally to batch if DataGet/Set is used multiple times.
+
+pcFormat
+
+Format of the path and the buffer you are using. Possible options are:
+
+R: Used when just a path is Get/Set. No need to use the dataarg parameter, it is passed as null, e.g., (DataGet(CtlSntpEnable, NULL, "Rb", &ipIfaceName));
+
+b: buffer, the value of the path will be put in the buffer pointed from given address. 
+
+i: index. Paths may have one or more index parameters, used to indicate index parameters.
+
+w: with-key
+
+P: path, currently only TR069 path (don't use this from anywhere except tr069-agent application)
+
+s: as string, buffer is string. E.g. you want boolean value true inside a char array.
+
+j: read as json
+
+d: read default value
+
+c: force to read from CDF, ignoring handlers, hooks etc.
+
+x: get index of given instance ctl
+
+D: Don’t apply. This change doesn’t trigger wlssk restart.
+
+A: asynchronous for set operation. it is used for tr069 set requests. Set operations are handled by a separate thread when used.
+
+t: get type of the path
+
+h: Pre-hook
+
+H: Post-hook
+
+f: just skip, only used w/ 'P' specifier currently */
+
+l: get only leaf nodes in names for the path (json only for now)
+
+r: Allow reflection changes to the CDF side.
+
+util_fie(DataInit(&pvArg, AIRDATA_ID));
+util_fie(DataGet(CtlIPIfaceName, pvArg, "ib", ipIfaceIndex, &ipIfaceName));
+util_fie(DataRun(&pvArg));

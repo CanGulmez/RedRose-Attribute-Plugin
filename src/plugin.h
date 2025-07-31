@@ -18,6 +18,8 @@
 #include <gcc-plugin.h>
 #include <plugin-version.h>
 #include <tree.h>
+#include <stringpool.h>    
+#include <tree-iterator.h> 
 #include <tree-pass.h>
 #include <function.h>
 #include <cp/cp-tree.h>
@@ -27,6 +29,8 @@
 #include <tree-pretty-print.h>
 #include <context.h>
 #include <diagnostic.h>
+#include <hashtab.h>
+#include <attribs.h>
 
 /* Global definations */
  
@@ -34,6 +38,7 @@
 #define DATA_FUNC2                           "DataSet"
 #define SOURCE_FILE                          "../test/test1.c"
 #define BUFFER_SIZE                          1024
+#define HTAB_SIZE                            64
 
 /* Defined data types */
  
@@ -120,9 +125,36 @@
 } while (0)
 
 #define S(fstr, sstr)               (strcmp(fstr, sstr) == 0)
- 
-/* Function prototypes */
 
-int DataGet(unsigned int ctlType, void *pvArg, const char *pcFormat, ...);
-typedef int (*AppPreHook_f)(void **, void *);
-typedef int (*AppPostHook_f)(void *);
+/* Function prototypes */
+static hashval_t custom_attr_hash(const char *);
+static int custom_attr_eq(const void *, const void *);
+static tree custom_format_attribute(tree *, tree, tree, int, bool *);
+const char *get_code_line(const char *, unsigned int);
+unsigned char is_json_file(const char *);
+const char *get_exact_type_name(tree);
+static tree catch_desired_data(tree *, int *, void *);
+static void AST_callback(void *, void *);
+ 
+/* Required structures and enumerations */
+
+struct custom_attr_info {
+   int format_idx;
+   int first_idx;
+};
+
+int plugin_is_GPL_compatible;          /* MUST be defined */
+
+static htab_t custom_attr_map = NULL;  /* Global hash table */
+
+/* Attribute specification */
+static struct attribute_spec custom_format_attr = {
+   "custom_format",                    /* Attribute name */
+   2, 2,                               /* Min and max args */
+   false,                              /* Does not affect type */
+   false,                              /* Not in struct/unions */
+   false,                              /* Not in arrays */
+   false,                              /* Not in functions */
+   custom_format_attribute,            /* Handler */
+   NULL                                /* No excluded attributes */
+};

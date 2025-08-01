@@ -66,3 +66,45 @@ attributed function against a format string.
   the corresponding argument and reports an error if there is
   a mismatch.
 
+We have a GCC plugin that adds a custom attribute `custom_format`
+to functions. The attribute takes two integer arguments: the
+index of the format string and the index of the first variadic
+argument in the function's parameter list. The plugin then 
+checks calls to functions with this attribute to ensure that
+the variadic arguments match the format string.
+
+## Plugin Initialization (`plugin_init`)
+
++ Checks the plugin version compatibility.
++ Creates a hash table (`custom_attr_map`) to store information
+  about functions with the `custom_format` attribute. The key
+  is the function declaration, and the value is a 
+  `struct custom_attr_info` containing the two indices.
++ Registers the `custom_format` attribute with GCC.
++ Registers a callback (`AST_callback`) to be called at the 
+  `PLUGIN_PRE_GENERICIZE` stage.
+
+## Attribute Handling (`custom_format_attribute`)
+
++ This function is called by GCC when the `custom_format` 
+  attribute is encountered. It checks that the attribute is 
+  applied to a function and that it has exactly two integer
+  constant arguments. If not, it issues a warning and rejects
+  the attribute.
+
+## AST Callback (`AST_callback`)
+
++ This callback is invoked for every function declaration in the
+  AST. If the function has the `custom_format` attribute, it
+  extracts the two integer arguments and stores them in the hash
+  table (mapped to the function node).
++ Then, it walks the function's body (AST) using `walk_tree` and
+  the function `catch_desired_data` to check function calls.
+
+## Checking Function Calls (`catch_desired_data`)
+
++ During the walk of the AST, this function is called for every
+  node. It looks for call expressions (`CALL_EXPR`).
++ For each call, it gets the called function and checks if it
+  is in the hash table (i.e., has the `custom_format`).
++ If found, it retrieves the stored indices.

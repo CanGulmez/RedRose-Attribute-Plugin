@@ -7,7 +7,7 @@
 /**
  * Hash function for the custom attribute map
  */
-static hashval_t custom_attr_hash(const void *p)
+hashval_t custom_attr_hash(const void *p)
 {
    return (hashval_t) (uintptr_t) p;
 }
@@ -15,18 +15,19 @@ static hashval_t custom_attr_hash(const void *p)
 /**
  * Equality function for the custom attribute map
  */
-static int custom_attr_eq(const void *p1, const void *p2)
+int custom_attr_eq(const void *p1, const void *p2)
 {
    return (p1 == p2);
 }
-
+ 
 /**
  * Attribute handler
  */
-static tree custom_format_attribute(tree *node, tree name, 
+tree custom_format_attribute(tree *node, tree name, 
    tree args, int flags, bool *no_add_attrs)
 { 
    if (TREE_CODE(*node) != FUNCTION_DECL) {
+
       warning(0, "%qE attribute only applies to functions", name);
       *no_add_attrs = true;
       return NULL_TREE;
@@ -44,6 +45,8 @@ static tree custom_format_attribute(tree *node, tree name,
       *no_add_attrs = true;
       return NULL_TREE;
    }
+   *no_add_attrs = false;
+
    return NULL_TREE;
 }
 
@@ -207,7 +210,7 @@ const char *get_exact_type_name(tree type)
 /**
  * Find the required function and then inspect its arguments. 
  */
-static tree catch_desired_data(tree *t, int *walk_subtrees, void *data)
+tree catch_desired_data(tree *t, int *walk_subtrees, void *data)
 {
    tree fndecl, arg, arg_type, format_tree;
    enum tree_code code;
@@ -218,27 +221,35 @@ static tree catch_desired_data(tree *t, int *walk_subtrees, void *data)
    struct custom_attr_info *info;
    location_t arg_loc;
    expanded_location xargloc;
+   void **slot;
    
    code = TREE_CODE(*t);   /* Get the node code */
-
+   
    if (code == CALL_EXPR) {
-
+      
       fndecl = get_callee_fndecl(*t);  /* Get called function */
       if (fndecl) {
-         void **slot = htab_find_slot(custom_attr_map, fndecl, NO_INSERT);
-
+         /* Checks if the called function has the `custom_format` attribute */
+         slot = htab_find_slot(custom_attr_map, fndecl, NO_INSERT);
+         
          if (slot && *slot) {
             info = (struct custom_attr_info *) *slot;
+            /* Converts 1-based indices 0-based */
+            printf("%d, %d\n", info->format_idx, info->first_idx);
             format_idx_zero = info->format_idx - 1;
             first_idx_zero = info->first_idx - 1;
             num_args = call_expr_nargs(*t);
 
             if (format_idx_zero < num_args) {
+               /* Retrieves the format string argument */
                format_tree = CALL_EXPR_ARG(*t, format_idx_zero);
                format = c_getstr(format_tree);
-
+               printf("%s\n", format);
+ 
                if (format) {
+                  /* Validates argument count matches format string length */
                   variadic_count = num_args - first_idx_zero;
+                  printf("%d, %d\n", num_args, variadic_count);
                   if (strlen(format) != variadic_count) {
                      /* Error: Mismatched argument count */
                   }
@@ -365,7 +376,7 @@ static tree catch_desired_data(tree *t, int *walk_subtrees, void *data)
 /**
  * AST (Abstract Syntax Tree) Callback
  */
-static void AST_callback(void *event_data, void *user_data)
+void AST_callback(void *event_data, void *user_data)
 {
    tree node, attr, args, arg1, arg2, body;
    struct custom_attr_info *info;
@@ -373,6 +384,7 @@ static void AST_callback(void *event_data, void *user_data)
 
    node = (tree) event_data;
    if (TREE_CODE(node) == FUNCTION_DECL) {
+      /* Checks if the function has the 'custom_format' attribute */
       attr = lookup_attribute("custom_format", DECL_ATTRIBUTES(node));
 
       if (attr) {
@@ -383,9 +395,11 @@ static void AST_callback(void *event_data, void *user_data)
             arg2 = TREE_VALUE(TREE_CHAIN(args));
 
             if (TREE_CODE(arg1) == INTEGER_CST && TREE_CODE(arg2) == INTEGER_CST){
+               /* Stores the format string index and first variadic argument index */
                info = XNEW(struct custom_attr_info);
                info->format_idx = TREE_INT_CST_LOW(arg1);
                info->first_idx = TREE_INT_CST_LOW(arg2);
+               /* Adds the function to the hash table with its attribute info */
                slot = htab_find_slot(custom_attr_map, node, INSERT);
                *slot = info;
             }
@@ -393,6 +407,7 @@ static void AST_callback(void *event_data, void *user_data)
       }
       body = DECL_SAVED_TREE(node);
       if (body)
+         /* Traverses the function body to check function calls */
          walk_tree(&body, catch_desired_data, NULL, NULL);
    }
 }
@@ -404,12 +419,13 @@ int plugin_init(struct plugin_name_args *plugin_info,
    
    if (!plugin_default_version_check(version, &gcc_version))
       custom_error("Found plugin version mismatch");
-
+   
    /* Initialze the hash table with 'HTAB_SIZE'. */
    custom_attr_map = htab_create(HTAB_SIZE, custom_attr_hash, 
-      custom_attr_eq, NULL);
-   register_attribute(&custom_format_attr);
-   
+      custom_attr_eq, NULL); 
+
+   register_scoped_attributes(custom_format_attr, "gnu", 0);
+
    register_callback(base_name,     /* Base name of plugin version */
       PLUGIN_PRE_GENERICIZE,        /* Before GIMPLE, after AST */
       AST_callback,                 /* AST callback */

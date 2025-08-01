@@ -3,7 +3,7 @@
  */
 
 /* Standard GLIBC libraries */
-
+ 
 #define _GCC_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
@@ -124,37 +124,45 @@
    exit(EXIT_FAILURE);                                                                          \
 } while (0)
 
-#define S(fstr, sstr)               (strcmp(fstr, sstr) == 0)
+/* Global constants */
+
+int plugin_is_GPL_compatible = 1;      /* MUST be defined */
+
+htab_t custom_attr_map = NULL;         /* Global hash table */
 
 /* Function prototypes */
-static hashval_t custom_attr_hash(const char *);
-static int custom_attr_eq(const void *, const void *);
-static tree custom_format_attribute(tree *, tree, tree, int, bool *);
-const char *get_code_line(const char *, unsigned int);
+
+hashval_t custom_attr_hash(const void *);
+int custom_attr_eq(const void *, const void *);
+tree custom_format_attribute(tree *, tree, tree, 
+   int, bool *);
+const char *get_code_line(const char *, unsigned);
 unsigned char is_json_file(const char *);
 const char *get_exact_type_name(tree);
-static tree catch_desired_data(tree *, int *, void *);
-static void AST_callback(void *, void *);
- 
-/* Required structures and enumerations */
+tree catch_desired_data(tree *, int *, void *);
+void AST_callback(void *, void *);
+int plugin_init(struct plugin_name_args *,
+                struct plugin_gcc_version *);
+
+/* Structures */
 
 struct custom_attr_info {
    int format_idx;
    int first_idx;
 };
 
-int plugin_is_GPL_compatible;          /* MUST be defined */
-
-static htab_t custom_attr_map = NULL;  /* Global hash table */
-
-/* Attribute specification */
-static struct attribute_spec custom_format_attr = {
-   "custom_format",                    /* Attribute name */
-   2, 2,                               /* Min and max args */
-   false,                              /* Does not affect type */
-   false,                              /* Not in struct/unions */
-   false,                              /* Not in arrays */
-   false,                              /* Not in functions */
-   custom_format_attribute,            /* Handler */
-   NULL                                /* No excluded attributes */
+static struct attribute_spec custom_format_attr[] = {
+   {
+      .name = "custom_format",                  
+      .min_length = 2,
+      .max_length = 2, 
+      .decl_required = true,
+      .type_required = false,                           
+      .function_type_required = false,  
+      .affects_type_identity = false,  
+      .handler = custom_format_attribute, 
+      .exclude = NULL
+   }, 
+   NULL
 };
+ 

@@ -7,43 +7,44 @@
 /**
  * Hash function for the custom attribute map
  */
-hashval_t custom_attr_hash(const void *p)
+static hashval_t custom_attr_hash(const void *p)
 {
-   return (hashval_t) (uintptr_t) p;
+   const int *uid = (const int *)p;
+   return *uid;
 }
  
 /**
  * Equality function for the custom attribute map
  */
-int custom_attr_eq(const void *p1, const void *p2)
+static int custom_attr_eq(const void *p1, const void *p2)
 {
-   return (p1 == p2);
+   const int *uid = (const int *) p1;
+   const struct custom_attr_info *info;
+
+   info = (const struct custom_attr_info *) p2;
+   return *uid == info->func_uid;
 }
  
 /**
  * Attribute handler
  */
-tree custom_format_attribute(tree *node, tree name, 
+static tree custom_format_attribute(tree *node, tree name, 
    tree args, int flags, bool *no_add_attrs)
 { 
    if (TREE_CODE(*node) != FUNCTION_DECL) {
-
-      warning(0, "%qE attribute only applies to functions", name);
+      custom_error("The attribute can be applied to only functions");
       *no_add_attrs = true;
-      return NULL_TREE;
    }
    if (list_length(args) != 2) {
-      warning(0, "%qE attribute requires two arguments", name);
+      custom_error("The attribute requires two arguments");
       *no_add_attrs = true; 
-      return NULL_TREE;
    }
    tree arg1 = TREE_VALUE(args);
    tree arg2 = TREE_VALUE(TREE_CHAIN(args));
 
-   if (TREE_CODE(arg1) != INTEGER_CST || TREE_CODE(arg2) != INTEGER_CST){
-      warning(0, "%qE attribute requires constant integer arguments", name);
+   if (TREE_CODE(arg1) != INTEGER_CST || TREE_CODE(arg2) != INTEGER_CST) {
+      custom_error("The attribute expects constant integer arguments");
       *no_add_attrs = true;
-      return NULL_TREE;
    }
    *no_add_attrs = false;
 
@@ -53,7 +54,7 @@ tree custom_format_attribute(tree *node, tree name,
 /**
  * Return the desired code line placed at 'index'.
  */
-const char *get_code_line(const char *filename, unsigned int index)
+static const char *get_code_line(const char *filename, unsigned int line)
 {
    FILE *file;
    int curr = 0;
@@ -63,11 +64,11 @@ const char *get_code_line(const char *filename, unsigned int index)
    file = fopen(filename, "r");     /* open the source file */
    if (file == NULL)
       syscall_error();
-
+   
    /* Iterate the all lines until deisred one is catch */
    while (fgets(buffer, BUFFER_SIZE, file) != NULL) {
       curr ++;
-      if (curr == index) {
+      if (curr == line) {
          buffer[strlen(buffer) - 1] = '\0';  /* null-terminating */
          p = buffer;
          while (*p == ' ') 
@@ -77,6 +78,7 @@ const char *get_code_line(const char *filename, unsigned int index)
          return buffer; 
       }
    }
+   fclose(file);
    return NULL;
 }
 
@@ -84,7 +86,7 @@ const char *get_code_line(const char *filename, unsigned int index)
  * Read the 'path' file and then parse it. Return 1 
  * if the  data is in json format and 0 if it is not.
  */
-unsigned char is_json_file(const char *filename)
+static unsigned char is_json_file(const char *filename)
 {
    return 0;
 }
@@ -92,7 +94,7 @@ unsigned char is_json_file(const char *filename)
 /**
  * Get the exact type of the tree node.
  */
-const char *get_exact_type_name(tree type)
+static const char *get_exact_type_name(tree type)
 {
    switch (TREE_CODE(type)) {
       case INTEGER_TYPE:
@@ -140,14 +142,20 @@ const char *get_exact_type_name(tree type)
           */
          if (el_code == ARRAY_TYPE) {
             tree ar_type = TREE_TYPE(el_type);
-
             if (TREE_CODE(ar_type) == INTEGER_TYPE) {
                if (TYPE_PRECISION(ar_type) == 8)
                   return TYPE_UNSIGNED(ar_type) ? ARRAY_UNSIGNED_CHAR : ARRAY_CHAR;
                else if (TYPE_PRECISION(ar_type) == 32)
                   return TYPE_UNSIGNED(ar_type) ? ARRAY_UNSIGNED_INT : ARRAY_INT;
-            }
-         } 
+            } else if (TREE_CODE(ar_type) == REAL_TYPE) {
+               if (TYPE_PRECISION(ar_type) == 64) 
+                  return TYPE_UNSIGNED(ar_type) ? ARRAY_UNSIGNED_FLOAT : ARRAY_FLOAT;
+               else if (TYPE_PRECISION(ar_type) == 80)
+                  return TYPE_UNSIGNED(ar_type) ? ARRAY_UNSIGNED_LONG_FLOAT :
+                     ARRAY_LONG_FLOAT;
+            } else 
+               return GENERIC_ARRAY;
+         }
          /** 
           * char* --> POINTER_TYPE + INTEGER_TYPE, 8
           * const char* --> POINTER_TYPE + INTEGER_TYPE, 8
@@ -210,165 +218,190 @@ const char *get_exact_type_name(tree type)
 /**
  * Find the required function and then inspect its arguments. 
  */
-tree catch_desired_data(tree *t, int *walk_subtrees, void *data)
+static tree catch_desired_data(tree *t, int *walk_subtrees, void *data)
 {
    tree fndecl, arg, arg_type, format_tree;
    enum tree_code code;
-   const char *type_name, *format; 
-   int num_args, i, format_idx_zero;
-   int first_idx_zero, variadic_count;
+   const char *type_name, *format, *fndecl_name, *code_line; 
+   const char *prefix, *decl;
    char errmsg[BUFFER_SIZE], fmt_char;
    struct custom_attr_info *info;
    location_t arg_loc;
-   expanded_location xargloc;
+   expanded_location xloc;
    void **slot;
+   int num_args, i, format_idx, first_idx, variadic_count; 
+   int uid, prelen;
    
    code = TREE_CODE(*t);   /* Get the node code */
-   
+
    if (code == CALL_EXPR) {
-      
       fndecl = get_callee_fndecl(*t);  /* Get called function */
-      if (fndecl) {
-         /* Checks if the called function has the `custom_format` attribute */
-         slot = htab_find_slot(custom_attr_map, fndecl, NO_INSERT);
-         
+      if (fndecl && DECL_NAME(fndecl)) {
+         /* Checks if the called function has the ATTR_NAME attribute */
+         fndecl_name = IDENTIFIER_POINTER(DECL_NAME(fndecl));
+         uid = DECL_UID(fndecl);
+
+         slot = htab_find_slot(custom_attr_map, &uid, NO_INSERT);
          if (slot && *slot) {
             info = (struct custom_attr_info *) *slot;
             /* Converts 1-based indices 0-based */
-            printf("%d, %d\n", info->format_idx, info->first_idx);
-            format_idx_zero = info->format_idx - 1;
-            first_idx_zero = info->first_idx - 1;
+            format_idx = info->format_idx;
+            first_idx = info->first_idx;
             num_args = call_expr_nargs(*t);
+            if (format_idx >= num_args) 
+               custom_error("Found mismatch between format and arguments");
 
-            if (format_idx_zero < num_args) {
-               /* Retrieves the format string argument */
-               format_tree = CALL_EXPR_ARG(*t, format_idx_zero);
-               format = c_getstr(format_tree);
-               printf("%s\n", format);
- 
-               if (format) {
-                  /* Validates argument count matches format string length */
-                  variadic_count = num_args - first_idx_zero;
-                  printf("%d, %d\n", num_args, variadic_count);
-                  if (strlen(format) != variadic_count) {
-                     /* Error: Mismatched argument count */
-                  }
-                  for (i = 0; i < variadic_count; i++) {
-                     arg = CALL_EXPR_ARG(*t, first_idx_zero + i);
-                     arg_type = TREE_TYPE(arg);
-                     type_name = get_exact_type_name(arg_type);
-                     fmt_char = format[i];
-                     arg_loc = EXPR_LOCATION(arg);
-                     xargloc = expand_location(arg_loc);
+            /* Retrieves the format string argument */
+            format_tree = CALL_EXPR_ARG(*t, format_idx - 1);
+            format = c_getstr(format_tree);
+            if (!format) 
+               custom_error("Cannot get format specifier properly");
 
-                     switch (fmt_char) {
-                        case FMT_R:
-                           /* 'R' logic is here... */
-                           break;
-
-                        case FMT_b:    
-                           // if (type_name != POINTER_CHAR) {
-                           //    sprintf(errmsg, "Format specifier '%c' accepts char "
-                           //       "pointer but given '%s'", FMT_b, type_name);
-                              // specifier_error(errmsg, code_line, xloc.file, xloc.line,
-                              //    prelen);
-                           // }   
-                           break;
-
-                        case FMT_i:
-                           // if (!S(type_name, INT) && !S(type_name, UNSIGNED_INT) &&
-                           //     !S(type_name, LONG) && !S(type_name, UNSIGNED_LONG)) {
-                           //    sprintf(errmsg, "Format specifier '%c' accepts integer "
-                           //       "type but given '%s'", FMT_i, type_name);
-                              // specifier_error(errmsg, code_line, xloc.file, xloc.line,
-                              //    prelen);
-                           // }
-                           break;
-
-                        case FMT_w:
-                           /* 'w' logic is here... */
-                           break;
-
-                        case FMT_P:
-                           /* 'P' logic is here... */
-                           break;
-
-                        case FMT_s:             
-                           /* 's' logic is here... */
-                           break; 
-                           
-                        case FMT_j:
-                           /* 'j' logic is here... */
-                           break;
+            /* Validates argument count matches format string length */
+            variadic_count = num_args - format_idx;
+            if (strlen(format) != variadic_count) 
+               custom_error("Inded %ld format specifiers but got %d arguments",
+                  strlen(format), variadic_count);
                
-                        case FMT_d:
-                           /* 'd' logic is here... */
-                           break;
+            for (i = 0; i < variadic_count; i++) {
+               arg = CALL_EXPR_ARG(*t, format_idx + i);
+               arg_type = TREE_TYPE(arg);
+               type_name = get_exact_type_name(arg_type);
+               printf("Arg #%d: %s\n", first_idx + i, type_name);
+               fmt_char = format[i];
+               arg_loc = EXPR_LOCATION(*t);
+               xloc = expand_location(arg_loc);
+               code_line = get_code_line(xloc.file, xloc.line);
+               prefix = strstr(code_line, "\"");
+               prelen = strlen(code_line) - strlen(prefix) + i + 1;
+               
+               switch (fmt_char) {
+                  case FMT_R:
+                        /* 'R' logic is here... */
 
-                        case FMT_c:
-                           /* 'c' logic is here... */
-                           break;
+                        break;
 
-                        case FMT_x:
-                           /* 'x' logic is here... */
-                           break;
+                  case FMT_b:    /* unsigned char[], boolean */
+                     if (!S(type_name, ARRAY_UNSIGNED_CHAR)) {
+                        sprintf(errmsg, "Format specifier '%c' accepts '%s' but "
+                        "given '%s'", FMT_b, ARRAY_UNSIGNED_CHAR, type_name);
+                        specifier_error(errmsg, code_line, xloc.file, xloc.line,
+                           prelen);
+                     }   
+                     break; 
 
-                        case FMT_D:
-                           /* 'D' logic is here... */
-                           break;
-
-                        case FMT_A:
-                           /* 'A' logic is here... */
-                           break;
-
-                        case FMT_t:
-                           /* 't' logic is here... */
-                           break;
-
-                        case FMT_h:
-                           // decl = "int* (void**, void*)";
-                           // if (!S(type_name, decl)) {
-                           //    sprintf(errmsg, "Format specifier '%c' accepts '%s' but "
-                           //       "given '%s'", FMT_h, decl, type_name);
-                           //    specifier_error(errmsg, code_line, xloc.file, xloc.line, 
-                           //       prelen);
-                           // }
-                           break;
-                        
-                        case FMT_H:
-                           // decl = "int* (void*)";
-                           // if (!S(type_name, decl)) {
-                           //    sprintf(errmsg, "Format specifier '%c' accepts '%s' but "
-                           //       "given '%s'", FMT_H, decl, type_name);
-                           //    specifier_error(errmsg, code_line, xloc.file, xloc.line, 
-                           //       prelen);
-                           // }
-                           break;
-                        
-                        case FMT_f:
-                           /* 'f' logic is here... */
-                           break;
-
-                        case FMT_l:
-                           /* 'l' logic is here... */
-                           break;
-
-                        case FMT_r:
-                           /* 'r' logic is here... */
-                           break;
-
-                        default:
-                           // sprintf(errmsg, "Found unrecognized format specifier");
-                           // specifier_error(errmsg, code_line, xloc.file, xloc.line, 
-                           //    prelen);
-                           break;
+                  case FMT_i:    /* int, unsigned int, long, unsigned long */
+                     if (!S(type_name, INT) && !S(type_name, UNSIGNED_INT) &&
+                         !S(type_name, LONG) && !S(type_name, UNSIGNED_LONG)) {
+                        sprintf(errmsg, "Format specifier '%c' accepts '%s', '%s' "
+                           "'%s' or '%s' but given '%s'", FMT_i, INT, UNSIGNED_INT,
+                           LONG, UNSIGNED_LONG, type_name);
+                        specifier_error(errmsg, code_line, xloc.file, xloc.line,
+                           prelen);
                      }
-                  }
+                     break;
+
+                  case FMT_w:
+                     /* 'w' logic is here... */
+
+                     break;
+
+                  case FMT_P:
+                     /* 'P' logic is here... */
+
+                     break;
+
+                  case FMT_s:    /* char[], unsigned char[], char*, unsigned char* */         
+                     if (!S(type_name, ARRAY_CHAR) && !S(type_name, ARRAY_UNSIGNED_CHAR) &&
+                         !S(type_name, POINTER_CHAR) && !S(type_name, POINTER_UNSIGNED_CHAR)){
+                        sprintf(errmsg, "Format specifier '%c' accepts '%s', '%s', '%s' or "
+                           "'%s' but given '%s'", FMT_s, ARRAY_CHAR, ARRAY_UNSIGNED_CHAR, 
+                           POINTER_CHAR, POINTER_UNSIGNED_CHAR, type_name);
+                        specifier_error(errmsg, code_line, xloc.file, xloc.line,
+                           prelen);
+                     }
+                     break; 
+
+                  case FMT_j:
+                     /* 'j' logic is here... */
+
+                     break;
+               
+                  case FMT_d:
+                     /* 'd' logic is here... */
+
+                     break;
+
+                  case FMT_c:
+                     /* 'c' logic is here... */
+
+                     break;
+
+                  case FMT_x:
+                     /* 'x' logic is here... */
+
+                     break;
+
+                  case FMT_D:
+                     /* 'D' logic is here... */
+
+                     break;
+
+                  case FMT_A:
+                     /* 'A' logic is here... */
+
+                     break;
+
+                  case FMT_t:
+                     /* 't' logic is here... */
+
+                     break;
+
+                  case FMT_h:    /* int* (void**, void*) */
+                     decl = "int* (void**, void*)";
+                     if (!S(type_name, decl)) {
+                        sprintf(errmsg, "Format specifier '%c' accepts '%s' but "
+                           "given '%s'", FMT_h, decl, type_name);
+                        specifier_error(errmsg, code_line, xloc.file, xloc.line, 
+                           prelen);
+                     }
+                     break;
+
+                  case FMT_H:    /* int* (void*) */
+                     decl = "int* (void*)";
+                     if (!S(type_name, decl)) {
+                        sprintf(errmsg, "Format specifier '%c' accepts '%s' but "
+                           "given '%s'", FMT_H, decl, type_name);
+                        specifier_error(errmsg, code_line, xloc.file, xloc.line, 
+                           prelen);
+                     }
+                     break;
+
+                  case FMT_f:
+                     /* 'f' logic is here... */
+
+                     break;
+
+                  case FMT_l:
+                     /* 'l' logic is here... */
+
+                     break;
+
+                  case FMT_r:
+                     /* 'r' logic is here... */
+                     
+                     break;
+
+                  default:
+                     sprintf(errmsg, "Found unrecognized format specifier");
+                     specifier_error(errmsg, code_line, xloc.file, xloc.line, 
+                        prelen);
+                     break;
                }
             }
-         }
-      } 
-   }  
+         } 
+      }
+   }
    *walk_subtrees = 1;  /* Keep walking */
    return NULL_TREE;
 }
@@ -376,42 +409,54 @@ tree catch_desired_data(tree *t, int *walk_subtrees, void *data)
 /**
  * AST (Abstract Syntax Tree) Callback
  */
-void AST_callback(void *event_data, void *user_data)
+static void AST_callback(void *event_data, void *user_data)
 {
    tree node, attr, args, arg1, arg2, body;
    struct custom_attr_info *info;
    void **slot;
-
+   
    node = (tree) event_data;
    if (TREE_CODE(node) == FUNCTION_DECL) {
-      /* Checks if the function has the 'custom_format' attribute */
-      attr = lookup_attribute("custom_format", DECL_ATTRIBUTES(node));
-
+      const char *name = IDENTIFIER_POINTER(DECL_NAME(node));
+      /* Checks if the function has the ATTR_NAME attribute */
+      attr = lookup_attribute(ATTR_NAME, DECL_ATTRIBUTES(node));
       if (attr) {
          args = TREE_VALUE(attr);
+         if (list_length(args) != 2)
+            custom_error("The attribute requires two arguments");
+         arg1 = TREE_VALUE(args);
+         arg2 = TREE_VALUE(TREE_CHAIN(args));
+         if (TREE_CODE(arg1) != INTEGER_CST || TREE_CODE(arg2) != INTEGER_CST)
+            custom_error("The attribute expects constant integer arguments");
 
-         if (list_length(args) == 2) {
-            arg1 = TREE_VALUE(args);
-            arg2 = TREE_VALUE(TREE_CHAIN(args));
-
-            if (TREE_CODE(arg1) == INTEGER_CST && TREE_CODE(arg2) == INTEGER_CST){
-               /* Stores the format string index and first variadic argument index */
-               info = XNEW(struct custom_attr_info);
-               info->format_idx = TREE_INT_CST_LOW(arg1);
-               info->first_idx = TREE_INT_CST_LOW(arg2);
-               /* Adds the function to the hash table with its attribute info */
-               slot = htab_find_slot(custom_attr_map, node, INSERT);
-               *slot = info;
-            }
-         }
+         /* Stores the format string index and first variadic argument index */
+         info = XNEW(struct custom_attr_info);
+         info->func_uid = DECL_UID(node);
+         info->format_idx = TREE_INT_CST_LOW(arg1);
+         info->first_idx = TREE_INT_CST_LOW(arg2);
+         /* Adds the function to the hash table with its attribute info */
+         slot = htab_find_slot(custom_attr_map, &info->func_uid, INSERT);
+         *slot = info;
       }
       body = DECL_SAVED_TREE(node);
-      if (body)
-         /* Traverses the function body to check function calls */
-         walk_tree(&body, catch_desired_data, NULL, NULL);
+      if (!body)
+         return;
+      /* Traverses the function body to check function calls */
+      walk_tree(&body, catch_desired_data, NULL, NULL);
    }
 }
- 
+
+/**
+ * Custom attribute registration 
+ */
+static void register_attributes(void *event_data, void *user_data)
+{
+   register_attribute(&custom_format_attr);
+}
+
+/**
+ * Plugin initialization
+ */
 int plugin_init(struct plugin_name_args *plugin_info,
                 struct plugin_gcc_version *version)
 {
@@ -424,13 +469,19 @@ int plugin_init(struct plugin_name_args *plugin_info,
    custom_attr_map = htab_create(HTAB_SIZE, custom_attr_hash, 
       custom_attr_eq, NULL); 
 
-   register_scoped_attributes(custom_format_attr, "gnu", 0);
+   register_callback(
+      base_name,                    /* Base name of plugin */
+      PLUGIN_ATTRIBUTES,            /* Registration event */
+      register_attributes,          /* Attribute handler callback */
+      NULL                          /* No need external data */
+   );
+   register_callback(
+      base_name,                    /* Base name of plugin */
+      PLUGIN_PRE_GENERICIZE,        /* Registration event */
+      AST_callback,                 /* Attribute handler callback */
+      NULL                          /* No need external data */
+   ); 
 
-   register_callback(base_name,     /* Base name of plugin version */
-      PLUGIN_PRE_GENERICIZE,        /* Before GIMPLE, after AST */
-      AST_callback,                 /* AST callback */
-      NULL);
-      
    fprintf(stdout, "GCC plugin loaded successfully (%s)\n", 
       gcc_version.basever);
    fprintf(stdout, "---------------------------------------\n");

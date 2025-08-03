@@ -31,14 +31,15 @@
 #include <diagnostic.h>
 #include <hashtab.h>
 #include <attribs.h>
+#include <tree-iterator.h>
+#include <tree-inline.h>
+#include <vec.h>
 
 /* Global definations */
  
-#define DATA_FUNC1                           "DataGet"
-#define DATA_FUNC2                           "DataSet"
-#define SOURCE_FILE                          "../test/test1.c"
+#define ATTR_NAME                            "custom_format" 
 #define BUFFER_SIZE                          1024
-#define HTAB_SIZE                            64
+#define HTAB_SIZE                            256         
 
 /* Defined data types */
  
@@ -46,15 +47,18 @@
 #define SHORT                                "short"
 #define INT                                  "int"
 #define LONG                                 "long"
+#define FLOAT                                "double"   
+#define LONG_FLOAT                           "long double"
+
 #define UNSIGNED_CHAR                        "unsigned char"
 #define UNSIGNED_SHORT                       "unsigned short"
 #define UNSIGNED_INT                         "unsigned int"
 #define UNSIGNED_LONG                        "unsigned long"
-#define FLOAT                                "double"   
-#define LONG_FLOAT                           "long double"
+
 #define BOOLEAN                              "bool"
 #define STRUCTURE                            "struct"
 #define ENUMERAL                             "enum"
+
 #define POINTER_CHAR                         "char*"
 #define POINTER_INT                          "int*"
 #define POINTER_DOUBLE                       "double*"
@@ -63,10 +67,16 @@
 #define POINTER_DOUBLE_VOID                  "void**"
 #define POINTER_UNSIGNED_CHAR                "unsigned char*"
 #define POINTER_UNSIGNED_INT                 "unsigned int*"
-#define ARRAY_UNSIGNED_CHAR                  "unsigned char[]"
+
 #define ARRAY_CHAR                           "char[]"
-#define ARRAY_UNSIGNED_INT                   "unsigned int[]"
 #define ARRAY_INT                            "int[]"
+#define ARRAY_FLOAT                          "double[]"
+#define ARRAY_LONG_FLOAT                     "long double[]"
+#define ARRAY_UNSIGNED_CHAR                  "unsigned char[]"
+#define ARRAY_UNSIGNED_INT                   "unsigned int[]"
+#define ARRAY_UNSIGNED_FLOAT                 "unsigned double[]"
+#define ARRAY_UNSIGNED_LONG_FLOAT            "unsigned long double[]"
+
 #define GENERIC_INT                          "integer"
 #define GENERIC_FLOAT                        "floating-point"
 #define GENERIC_PTR                          "pointer"
@@ -124,45 +134,46 @@
    exit(EXIT_FAILURE);                                                                          \
 } while (0)
 
+#define S(fstring, sstring)               (strcmp(fstring, sstring) == 0)
+
 /* Global constants */
 
-int plugin_is_GPL_compatible = 1;      /* MUST be defined */
+int plugin_is_GPL_compatible;          /* MUST be defined */
 
 htab_t custom_attr_map = NULL;         /* Global hash table */
 
-/* Function prototypes */
-
-hashval_t custom_attr_hash(const void *);
-int custom_attr_eq(const void *, const void *);
-tree custom_format_attribute(tree *, tree, tree, 
-   int, bool *);
-const char *get_code_line(const char *, unsigned);
-unsigned char is_json_file(const char *);
-const char *get_exact_type_name(tree);
-tree catch_desired_data(tree *, int *, void *);
-void AST_callback(void *, void *);
-int plugin_init(struct plugin_name_args *,
-                struct plugin_gcc_version *);
-
-/* Structures */
-
-struct custom_attr_info {
+struct custom_attr_info {              /* Hash table info */
+   int func_uid;
    int format_idx;
    int first_idx;
 };
 
-static struct attribute_spec custom_format_attr[] = {
-   {
-      .name = "custom_format",                  
-      .min_length = 2,
-      .max_length = 2, 
-      .decl_required = true,
-      .type_required = false,                           
-      .function_type_required = false,  
-      .affects_type_identity = false,  
-      .handler = custom_format_attribute, 
-      .exclude = NULL
-   }, 
-   NULL
-};
- 
+/* Function prototypes */
+
+static hashval_t custom_attr_hash(const void *);
+static int custom_attr_eq(const void *, const void *);
+static tree custom_format_attribute(tree *, tree, tree, 
+                                    int, bool *); 
+static const char *get_code_line(const char *, unsigned);
+static unsigned char is_json_file(const char *);
+static const char *get_exact_type_name(tree);
+static tree catch_desired_data(tree *, int *, void *);
+static void register_attributes(void *, void *);
+static void AST_callback(void *, void *);
+int plugin_init(struct plugin_name_args *,
+                struct plugin_gcc_version *);
+
+/* Attribute specification structure */
+
+static struct attribute_spec custom_format_attr = {
+   .name = ATTR_NAME,
+   .min_length = 2,
+   .max_length = 2, 
+   .decl_required = true,
+   .type_required = false,                   
+   .function_type_required = false,  
+   .affects_type_identity = false,  
+   .handler = custom_format_attribute, 
+   .exclude = NULL
+}; 
+

@@ -64,3 +64,45 @@ r: Allow reflection changes to the CDF side.
 util_fie(DataInit(&pvArg, AIRDATA_ID));
 util_fie(DataGet(CtlIPIfaceName, pvArg, "ib", ipIfaceIndex, &ipIfaceName));
 util_fie(DataRun(&pvArg));
+
+[Yesterday 4:41 PM] Ahmet Muzaffer Dulger
+a alias aslinda char array aliyor
+
+b unsigned char []
+
+s char [], char * , unsigned char[] da verebilir
+ 
+b icin boolen da unsigned char da verebiliyorum o yuzden ayni
+
+s yaptigi yerde char * da verebilir
+ 
+b ye hepsini verebiliyoruz gun sonunda unsigned char [] yapiyor.
+ 
+i int ve unsigned int
+ 
+w kendinden sonra iki parametre aliyor unsigned int + char [] aliyor mesela w KeyIPIfName, eth0
+ 
+j girerse yanina bi sey almiyor
+
+c girerse yanina bi sey almiyor
+
+d default okuyor
+
+D yanina parametre almiyor
+
+A yanina parametre almiyor
+
+t girdigin seyin tipini veriyor bi sey almiyor
+ 
+h function pointer
+
+H function pointer
+ 
+f bi sey almiyor
+
+r bi sey almiyor
+
+l bi sey almiyor
+
+x bi sey almiyor
+ 

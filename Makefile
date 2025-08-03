@@ -4,7 +4,7 @@ CC := gcc
 GP := g++
 RM := rm -rf
 
-SOURCES := ./src/*.c 
+SOURCES := ./src/plugin.h ./src/plugin.c 
 INCLUDES := -I$(shell $(CC) -print-file-name=plugin)/include
 GFLAGS := -shared -fPIC -o 
 LIBRARY := plugin.so

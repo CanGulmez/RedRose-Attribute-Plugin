@@ -106,3 +106,41 @@ l bi sey almiyor
 
 x bi sey almiyor
  
+'R'
+    --> birşey beklemez ve en başta olmaz zorunda
+'w',
+    --> iki paramtre bekler,
+     1. unsigned int,
+     2. char *
+'P', 
+	char *
+'j', 
+	birşey beklemez
+'d', 
+	birşey beklemez
+'c', 
+	birşey beklemez
+'x', 
+	birşey beklemez
+'D', 
+	birşey beklemez
+'A', 
+	birşey beklemez
+'t', 
+	char *
+'f', 
+	birşey beklemez
+'F',
+	birşey beklemez
+'l', 
+	birşey beklemez
+'r'
+	birşey beklemez
+ 
+ 
+'b' --> unsigned char, bool, char*,  int, unsigned int, .... void *
+ 
+'i' --> int, unsigned int
+'s' --> char[], char*, unsigned char[]
+'h' --> int* (void**, void*)
+'H' --> int* (void*)

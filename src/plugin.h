@@ -155,7 +155,6 @@ static int custom_attr_eq(const void *, const void *);
 static tree custom_format_attribute(tree *, tree, tree, 
                                     int, bool *); 
 static const char *get_code_line(const char *, unsigned);
-static unsigned char is_json_file(const char *);
 static const char *get_exact_type_name(tree);
 static tree catch_desired_data(tree *, int *, void *);
 static void register_attributes(void *, void *);
@@ -165,7 +164,21 @@ int plugin_init(struct plugin_name_args *,
 
 /* Attribute specification structure */
 
-static struct attribute_spec custom_format_attr = {
+#if (__GNUC__ == 10)       /* GCC 10.x.x */
+
+   static struct attribute_spec custom_format_attr; 
+
+#elif (__GNUC__ == 11)     /* GCC 11.x.x */
+
+   static struct attribute_spec custom_format_attr; 
+
+#elif (__GNUC__ == 12)     /* GCC 12.x.x */
+
+   static struct attribute_spec custom_format_attr; 
+
+#elif (__GNUC__ == 13)     /* GCC 13.x.x */
+
+   static struct attribute_spec custom_format_attr = {
    .name = ATTR_NAME,
    .min_length = 2,
    .max_length = 2, 
@@ -177,3 +190,4 @@ static struct attribute_spec custom_format_attr = {
    .exclude = NULL
 }; 
 
+#endif

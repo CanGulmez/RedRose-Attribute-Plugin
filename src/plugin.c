@@ -32,19 +32,19 @@ static tree custom_format_attribute(tree *node, tree name,
    tree args, int flags, bool *no_add_attrs)
 { 
    if (TREE_CODE(*node) != FUNCTION_DECL) {
-      custom_error("The attribute can be applied to only functions");
       *no_add_attrs = true;
+      custom_error("The attribute can be applied to only functions");
    }
    if (list_length(args) != 2) {
-      custom_error("The attribute requires two arguments");
       *no_add_attrs = true; 
+      custom_error("The attribute requires two arguments");
    }
    tree arg1 = TREE_VALUE(args);
    tree arg2 = TREE_VALUE(TREE_CHAIN(args));
 
    if (TREE_CODE(arg1) != INTEGER_CST || TREE_CODE(arg2) != INTEGER_CST) {
-      custom_error("The attribute expects constant integer arguments");
       *no_add_attrs = true;
+      custom_error("The attribute expects constant integer arguments");
    }
    *no_add_attrs = false;
 
@@ -61,7 +61,7 @@ static const char *get_code_line(const char *filename, unsigned int line)
    char *p;
    static char buffer[BUFFER_SIZE];
 
-   file = fopen(filename, "r");     /* open the source file */
+   file = fopen(filename, "r");              /* open the source file */
    if (file == NULL)
       syscall_error();
    
@@ -69,26 +69,19 @@ static const char *get_code_line(const char *filename, unsigned int line)
    while (fgets(buffer, BUFFER_SIZE, file) != NULL) {
       curr ++;
       if (curr == line) {
+         if (fclose(file))                   /* close the file */
+            syscall_error();
+
          buffer[strlen(buffer) - 1] = '\0';  /* null-terminating */
          p = buffer;
          while (*p == ' ') 
-            p ++;                           /* remove leading ' ' */
+            p ++;                            /* remove leading ' ' */
          strncpy(buffer, p, strlen(buffer));
 
          return buffer; 
       }
    }
-   fclose(file);
    return NULL;
-}
-
-/**
- * Read the 'path' file and then parse it. Return 1 
- * if the  data is in json format and 0 if it is not.
- */
-static unsigned char is_json_file(const char *filename)
-{
-   return 0;
 }
 
 /**
@@ -230,7 +223,7 @@ static tree catch_desired_data(tree *t, int *walk_subtrees, void *data)
    expanded_location xloc;
    void **slot;
    int num_args, i, format_idx, first_idx, variadic_count; 
-   int uid, prelen;
+   int uid, prelen, index;
    
    code = TREE_CODE(*t);   /* Get the node code */
 
@@ -248,8 +241,6 @@ static tree catch_desired_data(tree *t, int *walk_subtrees, void *data)
             format_idx = info->format_idx;
             first_idx = info->first_idx;
             num_args = call_expr_nargs(*t);
-            if (format_idx >= num_args) 
-               custom_error("Found mismatch between format and arguments");
 
             /* Retrieves the format string argument */
             format_tree = CALL_EXPR_ARG(*t, format_idx - 1);
@@ -257,104 +248,141 @@ static tree catch_desired_data(tree *t, int *walk_subtrees, void *data)
             if (!format) 
                custom_error("Cannot get format specifier properly");
 
-            /* Validates argument count matches format string length */
             variadic_count = num_args - format_idx;
-            if (strlen(format) != variadic_count) 
-               custom_error("Inded %ld format specifiers but got %d arguments",
-                  strlen(format), variadic_count);
-               
-            for (i = 0; i < variadic_count; i++) {
-               arg = CALL_EXPR_ARG(*t, format_idx + i);
-               arg_type = TREE_TYPE(arg);
-               type_name = get_exact_type_name(arg_type);
-               printf("Arg #%d: %s\n", first_idx + i, type_name);
-               fmt_char = format[i];
+            index = 0;
+            for (i = 0; i < strlen(format); i++) {
+               arg = CALL_EXPR_ARG(*t, format_idx + index);
                arg_loc = EXPR_LOCATION(*t);
                xloc = expand_location(arg_loc);
                code_line = get_code_line(xloc.file, xloc.line);
                prefix = strstr(code_line, "\"");
                prelen = strlen(code_line) - strlen(prefix) + i + 1;
+               /* Extract the type name of arguments and format specifiers */
+               arg_type = TREE_TYPE(arg);
+               type_name = get_exact_type_name(arg_type);
+               printf("Arg #%d: %s\n", first_idx + i, type_name);
+               fmt_char = format[i];
                
                switch (fmt_char) {
-                  case FMT_R:
-                        /* 'R' logic is here... */
+                  case FMT_R:    /* MUST be at beginning, doesn't expect any argument */
+                     if (i != 0) {
+                        sprintf(errmsg, "Format specifier '%c' must be at the begining",
+                           FMT_R);
+                        specifier_error(errmsg, code_line, xloc.file, xloc.line, prelen);
+                     }                  
+                     /* Don't proceed to next argument */
+                     break;
 
-                        break;
-
-                  case FMT_b:    /* unsigned char[], boolean */
-                     if (!S(type_name, ARRAY_UNSIGNED_CHAR)) {
-                        sprintf(errmsg, "Format specifier '%c' accepts '%s' but "
-                        "given '%s'", FMT_b, ARRAY_UNSIGNED_CHAR, type_name);
+                  case FMT_b:    /* unsigned char[], bool, char*, int, unsigned
+                                    int, void* */
+                     if (!S(type_name, ARRAY_UNSIGNED_CHAR) && !S(type_name, INT) &&
+                         !S(type_name, POINTER_CHAR) && !S(type_name, BOOLEAN) &&
+                         !S(type_name, UNSIGNED_INT) && !S(type_name, POINTER_VOID)) {
+                        sprintf(errmsg, "Format specifier '%c' accepts '%s', '%s', "
+                           "'%s', '%s', '%s' or '%s' but given '%s'", FMT_b, 
+                           ARRAY_UNSIGNED_CHAR, INT, POINTER_CHAR, BOOLEAN, 
+                           UNSIGNED_INT, POINTER_VOID, type_name);
                         specifier_error(errmsg, code_line, xloc.file, xloc.line,
                            prelen);
                      }   
+                     index ++;   /* Next argument */
                      break; 
 
-                  case FMT_i:    /* int, unsigned int, long, unsigned long */
-                     if (!S(type_name, INT) && !S(type_name, UNSIGNED_INT) &&
-                         !S(type_name, LONG) && !S(type_name, UNSIGNED_LONG)) {
-                        sprintf(errmsg, "Format specifier '%c' accepts '%s', '%s' "
-                           "'%s' or '%s' but given '%s'", FMT_i, INT, UNSIGNED_INT,
-                           LONG, UNSIGNED_LONG, type_name);
+                  case FMT_i:    /* int, unsigned int */
+                     if (!S(type_name, INT) && !S(type_name, UNSIGNED_INT)) {
+                        sprintf(errmsg, "Format specifier '%c' accepts '%s' or "
+                           "'%s' but given '%s'", FMT_i, INT, UNSIGNED_INT, 
+                           type_name);
                         specifier_error(errmsg, code_line, xloc.file, xloc.line,
                            prelen);
                      }
+                     index ++;   /* Next argument */
                      break;
 
-                  case FMT_w:
-                     /* 'w' logic is here... */
-
-                     break;
-
-                  case FMT_P:
-                     /* 'P' logic is here... */
-
-                     break;
-
-                  case FMT_s:    /* char[], unsigned char[], char*, unsigned char* */         
-                     if (!S(type_name, ARRAY_CHAR) && !S(type_name, ARRAY_UNSIGNED_CHAR) &&
-                         !S(type_name, POINTER_CHAR) && !S(type_name, POINTER_UNSIGNED_CHAR)){
-                        sprintf(errmsg, "Format specifier '%c' accepts '%s', '%s', '%s' or "
-                           "'%s' but given '%s'", FMT_s, ARRAY_CHAR, ARRAY_UNSIGNED_CHAR, 
-                           POINTER_CHAR, POINTER_UNSIGNED_CHAR, type_name);
+                  case FMT_w:    /* expects two arguments: unsigned int, char* */ 
+                     if (!S(type_name, UNSIGNED_INT)) {
+                        sprintf(errmsg, "Format specifier '%c' accepts '%s' as "
+                           "its first argument but given '%s'", FMT_w, UNSIGNED_INT, 
+                           type_name);
                         specifier_error(errmsg, code_line, xloc.file, xloc.line,
                            prelen);
                      }
+                     index ++;   /* Next argument */
+                     /* Proceed the second argument of format specifier 'w' */
+                     arg = CALL_EXPR_ARG(*t, format_idx + index);
+                     arg_type = TREE_TYPE(arg);
+                     type_name = get_exact_type_name(arg_type);
+                     /* Check the type of second parameter of format specifier 'w' */
+                     if (!S(type_name, POINTER_CHAR)) {
+                        sprintf(errmsg, "Format specifier '%c' accepts '%s' as "
+                           "its second argument but given '%s'", FMT_w, POINTER_CHAR, 
+                           type_name);
+                        specifier_error(errmsg, code_line, xloc.file, xloc.line,
+                           prelen);  
+                     }
+                     index ++;   /* Next argument */
+                     break;
+
+                  case FMT_P:    /* char* */ 
+                     if (!S(type_name, POINTER_CHAR)) {
+                        sprintf(errmsg, "Format specifier '%c' accepts '%s' but"
+                           " given '%s'", FMT_P, POINTER_CHAR, type_name);
+                        specifier_error(errmsg, code_line, xloc.file, xloc.line, 
+                           prelen);
+                     }
+                     index ++;   /* Next argument */
+                     break;
+
+                  case FMT_s:    /* char[], char*, unsigned char[] */         
+                     if (!S(type_name, ARRAY_CHAR) && !S(type_name, POINTER_CHAR) &&
+                         !S(type_name, ARRAY_UNSIGNED_CHAR)) {
+                        sprintf(errmsg, "Format specifier '%c' accepts '%s', '%s' or "
+                           "'%s' but given '%s'", FMT_s, ARRAY_CHAR, POINTER_CHAR, 
+                           ARRAY_UNSIGNED_CHAR, type_name);
+                        specifier_error(errmsg, code_line, xloc.file, xloc.line,
+                           prelen);
+                     }
+                     index ++;   /* Next argument */
                      break; 
 
-                  case FMT_j:
-                     /* 'j' logic is here... */
+                  case FMT_j:    /* doesn't expect any argument */
 
+                     /* Don't proceed to next argument */
                      break;
                
-                  case FMT_d:
-                     /* 'd' logic is here... */
+                  case FMT_d:    /* doesn't expect any argument */
 
+                     /* Don't proceed to next argument */
                      break;
 
-                  case FMT_c:
-                     /* 'c' logic is here... */
+                  case FMT_c:    /* doesn't expect any argument */
 
+                     /* Don't proceed to next argument */
                      break;
 
-                  case FMT_x:
-                     /* 'x' logic is here... */
-
+                  case FMT_x:    /* doesn't expect any argument */
+                 
+                     /* Don't proceed to next argument */
                      break;
 
-                  case FMT_D:
-                     /* 'D' logic is here... */
-
+                  case FMT_D:    /* doesn't expect any argument */
+                   
+                     /* Don't proceed to next argument */
                      break;
 
-                  case FMT_A:
-                     /* 'A' logic is here... */
-
+                  case FMT_A:    /* doesn't expect any argument */
+                   
+                     /* Don't proceed to next argument */
                      break;
 
-                  case FMT_t:
-                     /* 't' logic is here... */
-
+                  case FMT_t:    /* char* */
+                     if (!S(type_name, POINTER_CHAR)) {
+                        sprintf(errmsg, "Format specifier '%c' accepts '%s' but"
+                           " given '%s'", FMT_P, POINTER_CHAR, type_name);
+                        specifier_error(errmsg, code_line, xloc.file, xloc.line, 
+                           prelen);
+                     }
+                     index ++;   /* Next argument */
                      break;
 
                   case FMT_h:    /* int* (void**, void*) */
@@ -365,6 +393,7 @@ static tree catch_desired_data(tree *t, int *walk_subtrees, void *data)
                         specifier_error(errmsg, code_line, xloc.file, xloc.line, 
                            prelen);
                      }
+                     index ++;   /* Next argument */
                      break;
 
                   case FMT_H:    /* int* (void*) */
@@ -375,21 +404,22 @@ static tree catch_desired_data(tree *t, int *walk_subtrees, void *data)
                         specifier_error(errmsg, code_line, xloc.file, xloc.line, 
                            prelen);
                      }
+                     index ++;   /* Next argument */
                      break;
 
-                  case FMT_f:
-                     /* 'f' logic is here... */
-
+                  case FMT_f:    /* doesn't expect any argument */
+                
+                     /* Don't proceed to next argument */
                      break;
 
-                  case FMT_l:
-                     /* 'l' logic is here... */
-
+                  case FMT_l:    /* doesn't expect any argument */
+                   
+                     /* Don't proceed to next argument */
                      break;
 
-                  case FMT_r:
-                     /* 'r' logic is here... */
-                     
+                  case FMT_r:    /* doesn't expect any argument */
+
+                     /* Don't proceed to next argument */
                      break;
 
                   default:
@@ -397,12 +427,14 @@ static tree catch_desired_data(tree *t, int *walk_subtrees, void *data)
                      specifier_error(errmsg, code_line, xloc.file, xloc.line, 
                         prelen);
                      break;
+                  /* Free allocated memory for argument types */
+                  free((void *) &type_name);
                }
             }
          } 
       }
    }
-   *walk_subtrees = 1;  /* Keep walking */
+   *walk_subtrees = 1;           /* Keep walking */
    return NULL_TREE;
 }
 

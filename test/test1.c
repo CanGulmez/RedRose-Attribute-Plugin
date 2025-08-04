@@ -14,17 +14,14 @@
 void __custom__ printf_formatted_string(int x, int y, 
    const char *fmt, ...) 
 {
-   
 }
 
 int* func1(void** x, void* y)
 {
-
 }
 
 int* func2(void* y)
-{
-   
+{  
 }
 
 void main(int argc, char *argv[])
@@ -33,10 +30,11 @@ void main(int argc, char *argv[])
    int y = 2;
 
    int a = 5.14;
-   void *b;
-   char c[] = {55.4, 66};
+   int b = 1;
+   unsigned int c = 5;
+   void *d;
 
-   printf_formatted_string(x, y, "iSs", a, b, &c);
+   printf_formatted_string(x, y, "Rlllllwii", c, d, a, b);
 
    exit(EXIT_SUCCESS);
 }

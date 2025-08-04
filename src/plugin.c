@@ -4,12 +4,18 @@
 
 #include "plugin.h"
 
+/**
+ * Hash function which uses the function-unique UIDs.
+ */
 static hashval_t airformat_attr_hash(const void *p)
 {
    const int *uid = (const int *)p;
    return *uid;
 }
 
+/**
+ * Compare the UIDs for lookup.
+ */
 static int airformat_attr_eq(const void *p1, const void *p2)
 {
    const int *uid = (const int *) p1;
@@ -18,7 +24,10 @@ static int airformat_attr_eq(const void *p1, const void *p2)
    info = (const struct custom_attr_info *) p2;
    return *uid == info->func_uid;
 }
- 
+
+/**
+ * Control the 'airformat' attribute usage. 
+ */
 static tree airformat_attribute(tree *node, tree name, 
    tree args, int flags, bool *no_add_attrs)
 { 
@@ -42,6 +51,9 @@ static tree airformat_attribute(tree *node, tree name,
    return NULL_TREE;
 }
 
+/**
+ * Get the code line from source that is used with 'airformat' attribute.
+ */
 static const char *get_code_line(const char *filename, unsigned int line)
 {
    FILE *file;
@@ -72,6 +84,9 @@ static const char *get_code_line(const char *filename, unsigned int line)
    return NULL;
 }
 
+/**
+ * Converts GCC's internal type representation to strings.
+ */
 static const char *get_exact_type_name(tree type)
 {
    switch (TREE_CODE(type)) {
@@ -193,6 +208,10 @@ static const char *get_exact_type_name(tree type)
    }
 }
 
+/**
+ * Core logic that 'airformat' attribute will be inspected with the
+ * applied function to check its arguments.
+ */
 static tree catch_airformat_attr(tree *t, int *walk_subtrees, void *data)
 {
    tree fndecl, arg, arg_type, format_tree;
@@ -204,13 +223,12 @@ static tree catch_airformat_attr(tree *t, int *walk_subtrees, void *data)
    location_t arg_loc;
    expanded_location xloc;
    void **slot;
-   int num_args, i, format_idx, first_idx, variadic_count; 
-   int uid, prelen, index;
+   int num_args, i, format_idx, first_idx, uid, prelen, index;
    
-   code = TREE_CODE(*t);   /* Get the node code */
-
+   code = TREE_CODE(*t);               /* Get the node code */
    if (code == CALL_EXPR) {
-      fndecl = get_callee_fndecl(*t);  /* Get called function */
+
+      fndecl = get_callee_fndecl(*t);  
       if (fndecl && DECL_NAME(fndecl)) {
          /* Checks if the called function has the ATTR_NAME attribute */
          fndecl_name = IDENTIFIER_POINTER(DECL_NAME(fndecl));
@@ -230,7 +248,6 @@ static tree catch_airformat_attr(tree *t, int *walk_subtrees, void *data)
             if (!format) 
                custom_error("Cannot get format specifier properly");
 
-            variadic_count = num_args - format_idx;
             index = 0;
             for (i = 0; i < strlen(format); i++) {
                arg = CALL_EXPR_ARG(*t, format_idx + index);
@@ -420,6 +437,10 @@ static tree catch_airformat_attr(tree *t, int *walk_subtrees, void *data)
    return NULL_TREE;
 }
 
+/**
+ * `airformat` callback that is called for each function that 
+ * is defined with this attribute.
+ */
 static void airformat_callback(void *event_data, void *user_data)
 {
    tree node, attr, args, arg1, arg2, body;
@@ -457,11 +478,17 @@ static void airformat_callback(void *event_data, void *user_data)
    }
 }
 
+/**
+ * Register the `airformat` attribute into plugin.
+ */
 static void register_airformat(void *event_data, void *user_data)
 {
    register_attribute(&airformat_attr);
 }
 
+/**
+ * Initialize the plugin with registered `airformat` attribute.
+ */
 int plugin_init(struct plugin_name_args *plugin_info,
                 struct plugin_gcc_version *version)
 {

@@ -4,19 +4,13 @@
 
 #include "plugin.h"
 
-/**
- * Hash function for the custom attribute map
- */
-static hashval_t custom_attr_hash(const void *p)
+static hashval_t airformat_attr_hash(const void *p)
 {
    const int *uid = (const int *)p;
    return *uid;
 }
- 
-/**
- * Equality function for the custom attribute map
- */
-static int custom_attr_eq(const void *p1, const void *p2)
+
+static int airformat_attr_eq(const void *p1, const void *p2)
 {
    const int *uid = (const int *) p1;
    const struct custom_attr_info *info;
@@ -25,10 +19,7 @@ static int custom_attr_eq(const void *p1, const void *p2)
    return *uid == info->func_uid;
 }
  
-/**
- * Attribute handler
- */
-static tree custom_format_attribute(tree *node, tree name, 
+static tree airformat_attribute(tree *node, tree name, 
    tree args, int flags, bool *no_add_attrs)
 { 
    if (TREE_CODE(*node) != FUNCTION_DECL) {
@@ -51,9 +42,6 @@ static tree custom_format_attribute(tree *node, tree name,
    return NULL_TREE;
 }
 
-/**
- * Return the desired code line placed at 'index'.
- */
 static const char *get_code_line(const char *filename, unsigned int line)
 {
    FILE *file;
@@ -65,7 +53,7 @@ static const char *get_code_line(const char *filename, unsigned int line)
    if (file == NULL)
       syscall_error();
    
-   /* Iterate the all lines until deisred one is catch */
+   /* Iterate the all lines until deisred one is catched */
    while (fgets(buffer, BUFFER_SIZE, file) != NULL) {
       curr ++;
       if (curr == line) {
@@ -76,7 +64,7 @@ static const char *get_code_line(const char *filename, unsigned int line)
          p = buffer;
          while (*p == ' ') 
             p ++;                            /* remove leading ' ' */
-         strncpy(buffer, p, strlen(buffer));
+         memmove(buffer, p, strlen(buffer));
 
          return buffer; 
       }
@@ -84,9 +72,6 @@ static const char *get_code_line(const char *filename, unsigned int line)
    return NULL;
 }
 
-/**
- * Get the exact type of the tree node.
- */
 static const char *get_exact_type_name(tree type)
 {
    switch (TREE_CODE(type)) {
@@ -208,10 +193,7 @@ static const char *get_exact_type_name(tree type)
    }
 }
 
-/**
- * Find the required function and then inspect its arguments. 
- */
-static tree catch_desired_data(tree *t, int *walk_subtrees, void *data)
+static tree catch_airformat_attr(tree *t, int *walk_subtrees, void *data)
 {
    tree fndecl, arg, arg_type, format_tree;
    enum tree_code code;
@@ -260,7 +242,6 @@ static tree catch_desired_data(tree *t, int *walk_subtrees, void *data)
                /* Extract the type name of arguments and format specifiers */
                arg_type = TREE_TYPE(arg);
                type_name = get_exact_type_name(arg_type);
-               printf("Arg #%d: %s\n", first_idx + i, type_name);
                fmt_char = format[i];
                
                switch (fmt_char) {
@@ -427,6 +408,7 @@ static tree catch_desired_data(tree *t, int *walk_subtrees, void *data)
                      specifier_error(errmsg, code_line, xloc.file, xloc.line, 
                         prelen);
                      break;
+
                   /* Free allocated memory for argument types */
                   free((void *) &type_name);
                }
@@ -438,10 +420,7 @@ static tree catch_desired_data(tree *t, int *walk_subtrees, void *data)
    return NULL_TREE;
 }
 
-/**
- * AST (Abstract Syntax Tree) Callback
- */
-static void AST_callback(void *event_data, void *user_data)
+static void airformat_callback(void *event_data, void *user_data)
 {
    tree node, attr, args, arg1, arg2, body;
    struct custom_attr_info *info;
@@ -474,21 +453,15 @@ static void AST_callback(void *event_data, void *user_data)
       if (!body)
          return;
       /* Traverses the function body to check function calls */
-      walk_tree(&body, catch_desired_data, NULL, NULL);
+      walk_tree(&body, catch_airformat_attr, NULL, NULL);
    }
 }
 
-/**
- * Custom attribute registration 
- */
-static void register_attributes(void *event_data, void *user_data)
+static void register_airformat(void *event_data, void *user_data)
 {
-   register_attribute(&custom_format_attr);
+   register_attribute(&airformat_attr);
 }
 
-/**
- * Plugin initialization
- */
 int plugin_init(struct plugin_name_args *plugin_info,
                 struct plugin_gcc_version *version)
 {
@@ -498,19 +471,19 @@ int plugin_init(struct plugin_name_args *plugin_info,
       custom_error("Found plugin version mismatch");
    
    /* Initialze the hash table with 'HTAB_SIZE'. */
-   custom_attr_map = htab_create(HTAB_SIZE, custom_attr_hash, 
-      custom_attr_eq, NULL); 
+   custom_attr_map = htab_create(HTAB_SIZE, airformat_attr_hash, 
+      airformat_attr_eq, NULL); 
 
    register_callback(
       base_name,                    /* Base name of plugin */
       PLUGIN_ATTRIBUTES,            /* Registration event */
-      register_attributes,          /* Attribute handler callback */
+      register_airformat,           /* Attribute handler callback */
       NULL                          /* No need external data */
    );
    register_callback(
       base_name,                    /* Base name of plugin */
       PLUGIN_PRE_GENERICIZE,        /* Registration event */
-      AST_callback,                 /* Attribute handler callback */
+      airformat_callback,           /* Attribute handler callback */
       NULL                          /* No need external data */
    ); 
 

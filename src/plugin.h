@@ -35,13 +35,17 @@
 #include <tree-inline.h>
 #include <vec.h>
 
-/* Global definations */
- 
-#define ATTR_NAME                            "custom_format" 
-#define BUFFER_SIZE                          1024
-#define HTAB_SIZE                            256         
+/* GCC version compatibility */
 
-/* Defined data types */
+#if defined(__GNUC__) && (__GNUC__ < 10)
+#error "This plugin doesn't support before GCC 10.x.x version"
+#endif
+
+/* Constant definations */
+ 
+#define ATTR_NAME                            "airformat" 
+#define BUFFER_SIZE                          1024
+#define HTAB_SIZE                            256        
  
 #define CHAR                                 "char"
 #define SHORT                                "short"
@@ -83,8 +87,6 @@
 #define GENERIC_ARRAY                        "array"
 #define UNKNOWN_TYPE                         "unknown-type"
 
-/* Defined format specifiers */
-
 #define FMT_R                                'R'
 #define FMT_b                                'b'
 #define FMT_i                                'i'
@@ -104,7 +106,7 @@
 #define FMT_l                                'l'
 #define FMT_r                                'r'
  
-/* Custom error definations */
+/* General purpose and error definations */
  
 #define syscall_error() do {                                                                    \
    fprintf(stderr, "*** ERROR: %s (%s::%d) ***\n", xstrerror(errno), __FILE__, __LINE__);       \
@@ -136,10 +138,21 @@
 
 #define S(fstring, sstring)               (strcmp(fstring, sstring) == 0)
 
-/* Global constants */
+/* Function prototypes */
+
+static hashval_t airformat_attr_hash(const void *);
+static int airformat_attr_eq(const void *, const void *);
+static tree airformat_attribute(tree *, tree, tree, int, bool *); 
+static const char *get_code_line(const char *, unsigned);
+static const char *get_exact_type_name(tree);
+static tree catch_airformat_attr(tree *, int *, void *);
+static void register_airformat(void *, void *);
+static void airformat_callback(void *, void *);
+int plugin_init(struct plugin_name_args *, struct plugin_gcc_version *);
+
+/* Plugin-specific declarations */
 
 int plugin_is_GPL_compatible;          /* MUST be defined */
-
 htab_t custom_attr_map = NULL;         /* Global hash table */
 
 struct custom_attr_info {              /* Hash table info */
@@ -148,37 +161,24 @@ struct custom_attr_info {              /* Hash table info */
    int first_idx;
 };
 
-/* Function prototypes */
-
-static hashval_t custom_attr_hash(const void *);
-static int custom_attr_eq(const void *, const void *);
-static tree custom_format_attribute(tree *, tree, tree, 
-                                    int, bool *); 
-static const char *get_code_line(const char *, unsigned);
-static const char *get_exact_type_name(tree);
-static tree catch_desired_data(tree *, int *, void *);
-static void register_attributes(void *, void *);
-static void AST_callback(void *, void *);
-int plugin_init(struct plugin_name_args *,
-                struct plugin_gcc_version *);
-
-/* Attribute specification structure */
-
 #if (__GNUC__ == 10)       /* GCC 10.x.x */
 
-   static struct attribute_spec custom_format_attr; 
+   /* Will be implemented */
+   static struct attribute_spec airformat_attr; 
 
 #elif (__GNUC__ == 11)     /* GCC 11.x.x */
 
-   static struct attribute_spec custom_format_attr; 
+   /* Will be implemented */
+   static struct attribute_spec airformat_attr; 
 
 #elif (__GNUC__ == 12)     /* GCC 12.x.x */
 
-   static struct attribute_spec custom_format_attr; 
+   /* Will be implemented */
+   static struct attribute_spec airformat_attr; 
 
 #elif (__GNUC__ == 13)     /* GCC 13.x.x */
 
-   static struct attribute_spec custom_format_attr = {
+   static struct attribute_spec airformat_attr = {
    .name = ATTR_NAME,
    .min_length = 2,
    .max_length = 2, 
@@ -186,8 +186,8 @@ int plugin_init(struct plugin_name_args *,
    .type_required = false,                   
    .function_type_required = false,  
    .affects_type_identity = false,  
-   .handler = custom_format_attribute, 
+   .handler = airformat_attribute, 
    .exclude = NULL
-}; 
+   }; 
 
 #endif

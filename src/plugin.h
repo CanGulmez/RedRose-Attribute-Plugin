@@ -1,5 +1,5 @@
 /** 
- * The GCC Plugin Implementation
+ * The 'airformat' Attribute Plugin Implementation
  */
 
 /* Standard GLIBC libraries */
@@ -131,22 +131,22 @@ static void register_airformat(void *, void *);
 static void airformat_callback(void *, void *);
 int plugin_init(struct plugin_name_args *, struct plugin_gcc_version *);
 
-#if (__GNUC__ == 10)       /* GCC 10.x.x */
+// #if (__GNUC__ == 10)       /* GCC 10.x.x */
 
    /* Will be implemented */
-   static struct attribute_spec airformat_attr; 
+   // static struct attribute_spec airformat_attr; 
 
-#elif (__GNUC__ == 11)     /* GCC 11.x.x */
-
-   /* Will be implemented */
-   static struct attribute_spec airformat_attr; 
-
-#elif (__GNUC__ == 12)     /* GCC 12.x.x */
+// #elif (__GNUC__ == 11)     /* GCC 11.x.x */
 
    /* Will be implemented */
-   static struct attribute_spec airformat_attr; 
+   // static struct attribute_spec airformat_attr; 
 
-#elif (__GNUC__ == 13)     /* GCC 13.x.x */
+// #elif (__GNUC__ == 12)     /* GCC 12.x.x */
+
+   /* Will be implemented */
+   // static struct attribute_spec airformat_attr; 
+
+// #elif (__GNUC__ == 13)     /* GCC 13.x.x */
 
    static struct attribute_spec airformat_attr = {
    .name = ATTR_NAME,
@@ -160,7 +160,7 @@ int plugin_init(struct plugin_name_args *, struct plugin_gcc_version *);
    .exclude = NULL
    }; 
 
-#endif
+// #endif
 
 /* General-purpose and error macro function */
  

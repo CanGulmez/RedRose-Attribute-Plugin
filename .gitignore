@@ -1,4 +1,2 @@
-./project.txt
-./test/*
 ./plugin.so
 ./.gitignore

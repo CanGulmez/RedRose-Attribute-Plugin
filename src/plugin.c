@@ -1,5 +1,5 @@
 /**
- * The GNU Plugin Implementation
+ * The 'airformat' Attribute Plugin Implementation
  */
 
 #include "plugin.h"
@@ -539,7 +539,7 @@ int plugin_init(struct plugin_name_args *plugin_info,
       NULL                          /* No need external data */
    ); 
 
-   fprintf(stdout, "[%s] '%s' attribute reported (%s):\n\n", 
+   fprintf(stdout, "\n[%s] '%s' attribute applied (%s)\n\n", 
       curr_time, ATTR_NAME, gcc_version.basever);
       
    return EXIT_SUCCESS;

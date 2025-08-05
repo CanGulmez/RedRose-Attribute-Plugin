@@ -12,6 +12,8 @@
 #include <string.h>
 #include <fcntl.h>
 #include <errno.h>
+#include <time.h>
+#include <sys/time.h>
  
 /* GCC-Plugin libraries */
  
@@ -105,38 +107,17 @@
 #define FMT_f                                'f'
 #define FMT_l                                'l'
 #define FMT_r                                'r'
- 
-/* General purpose and error definations */
- 
-#define syscall_error() do {                                                                    \
-   fprintf(stderr, "*** ERROR: %s (%s::%d) ***\n", xstrerror(errno), __FILE__, __LINE__);       \
-   exit(EXIT_FAILURE);                                                                          \
-} while (0)
 
-#define custom_error(errmsg, ...) do {                                                          \
-   fprintf(stderr, "*** ERROR: " errmsg " (%s::%d) ***\n", ##__VA_ARGS__, __FILE__, __LINE__);  \
-   exit(EXIT_FAILURE);                                                                          \
-} while (0)
+/* Plugin-specific declarations */
 
-#define specifier_error(errmsg, code, file, line, space) do {                                   \
-   fprintf(stderr, "In source file '%s'\n", file);                                              \
-   fprintf(stderr, "%s\n", errmsg);                                                             \
-   fprintf(stderr, "   %d | %s\n", line, code_line);                                            \
-   if (space != -1) {                                                                           \
-      fprintf(stderr, "      | ");                                                              \
-      for (int i = 0; i < space; i++)                                                           \
-         fprintf(stderr, " ");                                                                  \
-      fprintf(stderr, "^\n");                                                                   \
-      fprintf(stderr, "      | ");                                                              \
-      for (int i = 0; i < space; i++)                                                           \
-         fprintf(stderr, " ");                                                                  \
-      fprintf(stderr, "|\n");                                                                   \
-   }                                                                                            \
-   fprintf(stderr, "Exited with status %d\n", EXIT_FAILURE);                                    \
-   exit(EXIT_FAILURE);                                                                          \
-} while (0)
+struct custom_attr_info {              /* Hash table info */
+   int func_uid;
+   int format_idx;
+   int first_idx;
+};
 
-#define S(fstring, sstring)               (strcmp(fstring, sstring) == 0)
+int plugin_is_GPL_compatible;          /* MUST be defined */
+htab_t custom_attr_map = NULL;         /* Global hash table */         
 
 /* Function prototypes */
 
@@ -149,17 +130,6 @@ static tree catch_airformat_attr(tree *, int *, void *);
 static void register_airformat(void *, void *);
 static void airformat_callback(void *, void *);
 int plugin_init(struct plugin_name_args *, struct plugin_gcc_version *);
-
-/* Plugin-specific declarations */
-
-int plugin_is_GPL_compatible;          /* MUST be defined */
-htab_t custom_attr_map = NULL;         /* Global hash table */
-
-struct custom_attr_info {              /* Hash table info */
-   int func_uid;
-   int format_idx;
-   int first_idx;
-};
 
 #if (__GNUC__ == 10)       /* GCC 10.x.x */
 
@@ -191,3 +161,35 @@ struct custom_attr_info {              /* Hash table info */
    }; 
 
 #endif
+
+/* General-purpose and error macro function */
+ 
+#define syscall_error() do {                                                                    \
+   fprintf(stderr, "*** ERROR: %s (%s::%d) ***\n", xstrerror(errno), __FILE__, __LINE__);       \
+   exit(EXIT_FAILURE);                                                                          \
+} while (0)
+
+#define custom_error(errmsg, ...) do {                                                          \
+   fprintf(stderr, "*** ERROR: " errmsg " (%s::%d) ***\n", ##__VA_ARGS__, __FILE__, __LINE__);  \
+   exit(EXIT_FAILURE);                                                                          \
+} while (0)
+
+#define specifier_error(errmsg, code, file, line, space) do {                                   \
+   fprintf(stderr, "In source file '%s'\n", file);                                              \
+   fprintf(stderr, "%s\n", errmsg);                                                             \
+   fprintf(stderr, "   %d | %s\n", line, code_line);                                            \
+   if (space != -1) {                                                                           \
+      fprintf(stderr, "      | ");                                                              \
+      for (int i = 0; i < space; i++)                                                           \
+         fprintf(stderr, " ");                                                                  \
+      fprintf(stderr, "^\n");                                                                   \
+      fprintf(stderr, "      | ");                                                              \
+      for (int i = 0; i < space; i++)                                                           \
+         fprintf(stderr, " ");                                                                  \
+      fprintf(stderr, "|\n");                                                                   \
+   }                                                                                            \
+   fprintf(stderr, "Exited with status %d\n", EXIT_FAILURE);                                    \
+   exit(EXIT_FAILURE);                                                                          \
+} while (0)
+
+#define S(fstring, sstring)               (strcmp(fstring, sstring) == 0)

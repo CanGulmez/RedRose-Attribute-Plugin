@@ -2,7 +2,7 @@
  * Test Program
  */
 
-#include <stdio.h>
+#include <stdio.h> 
 #include <stdlib.h>
 #include <stdint.h>
 #include <unistd.h>
@@ -33,11 +33,12 @@ void main(int argc, char *argv[])
    int y;
 
    int a;
-   int *b;
+   int b;
    unsigned int c;
    char *d;
+   void **e;
 
-   print_formatted_string(x, y, "Rwii", c, d, a, b);
+   print_formatted_string(x, y, "Rwib", c, d, a, e);
 
    exit(EXIT_SUCCESS);
 }

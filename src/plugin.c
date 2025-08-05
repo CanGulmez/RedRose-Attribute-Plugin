@@ -5,6 +5,29 @@
 #include "plugin.h"
 
 /**
+ * Get the current time and date to inform registration.
+ */
+static const char* get_current_time(const char* format)
+{
+   time_t t;
+   size_t s;
+   struct tm *local;
+   static char buffer[BUFFER_SIZE];
+
+   t = time(NULL);
+   local = localtime(&t);     /* Current local 'tm' */
+   if (local == NULL)
+      syscall_error();
+
+   s = strftime(buffer, BUFFER_SIZE, (format != NULL) ? 
+      format : "%c", local);  /* Default format '%c' */
+   if (s == 0)
+      syscall_error();
+
+   return buffer;
+}
+
+/**
  * Hash function which uses the function-unique UIDs.
  */
 static hashval_t airformat_attr_hash(const void *p)
@@ -60,7 +83,7 @@ static const char *get_code_line(const char *filename, unsigned int line)
    int curr = 0;
    char *p;
    static char buffer[BUFFER_SIZE];
-
+   
    file = fopen(filename, "r");              /* open the source file */
    if (file == NULL)
       syscall_error();
@@ -493,10 +516,12 @@ int plugin_init(struct plugin_name_args *plugin_info,
                 struct plugin_gcc_version *version)
 {
    const char *base_name = plugin_info->base_name;
+   const char *full_name = plugin_info->full_name;
+   const char *curr_time = get_current_time("%X");
    
    if (!plugin_default_version_check(version, &gcc_version))
       custom_error("Found plugin version mismatch");
-   
+      
    /* Initialze the hash table with 'HTAB_SIZE'. */
    custom_attr_map = htab_create(HTAB_SIZE, airformat_attr_hash, 
       airformat_attr_eq, NULL); 
@@ -514,10 +539,9 @@ int plugin_init(struct plugin_name_args *plugin_info,
       NULL                          /* No need external data */
    ); 
 
-   fprintf(stdout, "GCC plugin loaded successfully (%s)\n", 
-      gcc_version.basever);
-   fprintf(stdout, "---------------------------------------\n");
-
+   fprintf(stdout, "[%s] '%s' attribute reported (%s):\n\n", 
+      curr_time, ATTR_NAME, gcc_version.basever);
+      
    return EXIT_SUCCESS;
 }
  

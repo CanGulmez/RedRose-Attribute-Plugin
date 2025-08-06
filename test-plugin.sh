@@ -4,15 +4,16 @@ FIRST_ARG="$0"       # bash script name
 SECOND_ARG="$1"      # operations (build/run/delete)
 THIRD_ARG="$2"       # docker image versions
 
+COMPILERS=("gcc" "arm")
 OPERATIONS=("build" "run" "list" "remove")
 VERSIONS=("10" "11" "12" "13" "14" "latest")
-
+ 
 # Make sure that script is being executing as root
 if [ $UID != 0 ]; then
-   echo "Run this script as root to proceed"
+   echo "Root just runs this script. Current UID:$UID"
    exit 1
 fi
-
+ 
 # Raise an usage error message and then exit the script
 usage_error()
 {
@@ -101,7 +102,7 @@ list_docker_images()
    local entity=""
    local plugin_name=""
 
-   echo "REPOSITORY          TAG       IMAGE ID       CREATED          SIZE"
+   echo "REPOSITORY          TAG       IMAGE ID       CREATED             SIZE"
    if [ "${THIRD_ARG}" == "all" ]; then
       entity=$(docker images | grep plugin-gcc-* > .txt)
       cat .txt

@@ -5,12 +5,13 @@ MINOR := 0
 PATCHLEVEL := 0
 
 ifeq ($(COMPILER), gcc)
-	CC := gcc 
-	GP := g++
+	CC := gcc-$(VERSION)
+	GP := g++-$(VERSION)
 else ifeq ($(COMPILER), gcc-arm)
-	CC := arm-linux-gnueabihf-gcc 
-	GP := arm-linux-gnueabihf-g++
+	CC := arm-$(VERSION)-linux-gnueabihf-gcc
+	GP := arm-$(VERSION)-linux-gnueabihf-g++
 endif
+
 
 SOURCES := ./src/plugin.h ./src/plugin.c 
 INCLUDES := -I$(shell $(CC) -print-file-name=plugin)/include

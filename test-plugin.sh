@@ -3,10 +3,11 @@
 FIRST_ARG="$0"       # bash script name
 SECOND_ARG="$1"      # operations (build/run/delete)
 THIRD_ARG="$2"       # docker image versions
+FOURTH_ARG="$3"      # compiler tag
 
-COMPILERS=("gcc" "arm")
+COMPILERS=("gcc" "gcc-arm")
 OPERATIONS=("build" "run" "list" "remove")
-VERSIONS=("10" "11" "12" "13" "14" "latest")
+VERSIONS=("8" "9" "10" "11" "12" "13" "14" "15")
  
 # Make sure that script is being executing as root
 if [ $UID != 0 ]; then
@@ -57,7 +58,7 @@ check_command_line_arguments()
 
    return 0
 }
-
+ 
 # Build the plugin images with specific or all versions
 build_docker_images()
 {
@@ -73,10 +74,10 @@ build_docker_images()
       plugin_name="plugin-gcc-${THIRD_ARG}"
       docker build -t "${plugin_name}" --build-arg GCC_VERSION="${THIRD_ARG}" .
    fi
-
+ 
    return 0
 }
-
+ 
 # Run the built plugin images with specific or all versions
 run_docker_images()
 {

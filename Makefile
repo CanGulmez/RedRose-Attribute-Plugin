@@ -4,14 +4,15 @@ MAJOR := 1
 MINOR := 0
 PATCHLEVEL := 0
 
-ifeq ($(COMPILER), gcc)
-	CC := gcc-$(VERSION)
+# Get the correct architecture
+
+ifeq ($(ARCH), armhf)					# ARM, hard-floating, 32-bit
+	CC := arm-$(VERSION)
 	GP := g++-$(VERSION)
 else ifeq ($(COMPILER), gcc-arm)
 	CC := arm-$(VERSION)-linux-gnueabihf-gcc
 	GP := arm-$(VERSION)-linux-gnueabihf-g++
 endif
-
 
 SOURCES := ./src/plugin.h ./src/plugin.c 
 INCLUDES := -I$(shell $(CC) -print-file-name=plugin)/include

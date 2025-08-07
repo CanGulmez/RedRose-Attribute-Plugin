@@ -9,5 +9,5 @@ WORKDIR /home/app
 
 COPY . /home/app/
 
-CMD ["make", "COMPILER=gcc", "VERSION=13"]
- 
+CMD make ARCH=${ARCH} VERSION=${VERSION}
+# CMD ["make", "ARCH=native", "VERSION=13"]

@@ -16,7 +16,6 @@ if [ $UID != 0 ]; then
    exit 1
 fi
  
-# Raise an usage error message and then exit the script
 usage_error()
 {
    echo "Usage: ${FIRST_ARG} [OPERATION] [ARCH] [VERSION]"
@@ -34,7 +33,6 @@ usage_error()
    exit 1
 }
 
-# Check the command line arguments to detect the wrong usage
 check_command_line_arguments()
 {
    local found_second_arg=false
@@ -66,7 +64,6 @@ check_command_line_arguments()
    return 0
 }
 
-# Build the plugin images with specific or all versions
 build_docker_images()
 {
    local plugin=""
@@ -88,7 +85,6 @@ build_docker_images()
    return 0
 }
 
-# Run the built plugin images with specific or all versions
 run_docker_images()
 {
    local plugin=""
@@ -108,11 +104,9 @@ run_docker_images()
    return 0
 }
 
-# List the currently built plugin images with specifier version
 list_docker_images()
 {
    local plugin=""
-   local x=""
    local arch="${THIRD_ARG}"
 
    echo "REPOSITORY          TAG       IMAGE ID       CREATED             SIZE"
@@ -129,7 +123,6 @@ list_docker_images()
    return 0
 }
 
-# Remove the plugin images that has specific or all versions
 remove_docker_images()
 {
    local plugin=""

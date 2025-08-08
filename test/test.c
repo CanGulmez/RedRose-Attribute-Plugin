@@ -22,10 +22,11 @@ void main(int argc, char *argv[])
 
    unsigned int a;
    char *b;
-   int c;
+   int *c;
    void *d;
 
    ret = DataGet(ctlType, pvArg, "Rwib", a, b, c, d);
 
    exit(EXIT_SUCCESS);
 }
+ 

@@ -5,22 +5,21 @@ MINOR := 0
 PATCHLEVEL := 0
 
 ifeq ($(ARCH), native)					# Native, x86_64, 64-bit
-	CC := gcc-$(VERSION)				  
-	GP := g++-$(VERSION)
+	CC 		:= gcc-$(VERSION)				  
+	GP 		:= g++-$(VERSION)
 else ifeq ($(ARCH), armhf)		       # ARM, hard-floating, 32-bit
-	CC := arm-linux-gnueabihf-gcc-$(VERSION)
-	GP := arm-linux-gnueabihf-g++-$(VERSION)
+	CC 		:= arm-linux-gnueabihf-gcc-$(VERSION)
+	GP 		:= g++-$(VERSION)
 else ifeq ($(ARCH), aarch64)			# ARM 64-bit (newer)
-	CC := aarch64-linux-gnu-gcc-$(VERSION)
-	GP := aarch64-linux-gnu-g++-$(VERSION)
+	CC 		:= aarch64-linux-gnu-gcc-$(VERSION)
+	GP 		:= g++-$(VERSION)
 else ifeq ($(ARCH), riscv64)			# RISCV 64-bit
-	CC := riscv64-linux-gnu-gcc-$(VERSION)
-	GP := riscv64-linux-gnu-g++-$(VERSION)
+	CC 		:= riscv64-linux-gnu-gcc-$(VERSION)
+	GP 		:= g++-$(VERSION)
 endif
  
 SOURCES 		:= ./src/plugin.c 
-PLUGIN_INC 	:= /usr/lib/gcc/x86_64-linux-gnu/$(VERSION)/plugin
-# PLUGIN_INC 	:= $(shell $(CC) -print-file-name=plugin)
+PLUGIN_INC  := /usr/lib/gcc/x86_64-linux-gnu/$(VERSION)/plugin
 INCLUDES 	:= -I$(PLUGIN_INC)/include
 GFLAGS 		:= -shared -fPIC -o 
 LIBRARY 		:= plugin.so

@@ -2,9 +2,6 @@
 
 FROM ubuntu:24.04
 
-# RUN dpkg --add-architecture armhf && \
-#     dpkg --add-architecture arm64
-
 # Update initial repositories
 RUN apt update
 
@@ -47,5 +44,6 @@ RUN apt install -y \
     g++-12-riscv64-linux-gnu g++-13-riscv64-linux-gnu \
     g++-14-riscv64-linux-gnu 
 
-# RUN apt install -y \
-#     libgmp-dev:armhf libgmpfr-dev:armhf libmpc-dev:armhf
+# GMP (GNU Multiple Precision Arithmetic Library)
+RUN apt install -y \
+    libgmp-dev libmpc-dev

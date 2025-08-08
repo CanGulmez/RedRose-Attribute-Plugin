@@ -2,6 +2,9 @@
  * The 'airformat' Attribute Plugin Implementation
  */
 
+#ifndef __ATTR_PLUGIN
+#define __ATTR_PLUGIN
+
 /* Standard GLIBC libraries */
  
 #define _GCC_SOURCE
@@ -131,24 +134,7 @@ static void register_airformat(void *, void *);
 static void airformat_callback(void *, void *);
 int plugin_init(struct plugin_name_args *, struct plugin_gcc_version *);
 
-// #if (__GNUC__ == 10)       /* GCC 10.x.x */
-
-   /* Will be implemented */
-   // static struct attribute_spec airformat_attr; 
-
-// #elif (__GNUC__ == 11)     /* GCC 11.x.x */
-
-   /* Will be implemented */
-   // static struct attribute_spec airformat_attr; 
-
-// #elif (__GNUC__ == 12)     /* GCC 12.x.x */
-
-   /* Will be implemented */
-   // static struct attribute_spec airformat_attr; 
-
-// #elif (__GNUC__ == 13)     /* GCC 13.x.x */
-
-   static struct attribute_spec airformat_attr = {
+static struct attribute_spec airformat_attr = {
    .name = ATTR_NAME,
    .min_length = 2,
    .max_length = 2, 
@@ -158,9 +144,7 @@ int plugin_init(struct plugin_name_args *, struct plugin_gcc_version *);
    .affects_type_identity = false,  
    .handler = airformat_attribute, 
    .exclude = NULL
-   }; 
-
-// #endif
+}; 
 
 /* General-purpose and error macro function */
  
@@ -193,3 +177,5 @@ int plugin_init(struct plugin_name_args *, struct plugin_gcc_version *);
 } while (0)
 
 #define S(fstring, sstring)               (strcmp(fstring, sstring) == 0)
+
+#endif /* __ATTR_PLUGIN */ 

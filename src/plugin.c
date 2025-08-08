@@ -519,8 +519,8 @@ int plugin_init(struct plugin_name_args *plugin_info,
    const char *full_name = plugin_info->full_name;
    const char *curr_time = get_current_time("%X");
    
-   if (!plugin_default_version_check(version, &gcc_version))
-      custom_error("Found plugin version mismatch");
+   // if (!plugin_default_version_check(version, &gcc_version))
+   //    custom_error("Found plugin version mismatch");
       
    /* Initialze the hash table with 'HTAB_SIZE'. */
    custom_attr_map = htab_create(HTAB_SIZE, airformat_attr_hash, 

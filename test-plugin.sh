@@ -10,11 +10,11 @@ ARCHS=("armhf" "aarch64" "riscv64" "native")
 VERSIONS=("10" "11" "12" "13" "14")
  
 
-if [ $UID != 0 ]; then
-   echo "Make sure that script is being executing as root (UID:$UID)"
-   echo "Exit with status 1"
-   exit 1
-fi
+# if [ $UID != 0 ]; then
+#    echo "Make sure that script is being executing as root (UID:$UID)"
+#    echo "Exit with status 1"
+#    exit 1
+# fi
  
 usage_error()
 {

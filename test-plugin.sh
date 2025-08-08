@@ -1,13 +1,13 @@
 #!/bin/bash
 
 FIRST_ARG="$0"       # bash script name
-SECOND_ARG="$1"      # operations (build/run/list/remove)
+SECOND_ARG="$1"      # operations type
 THIRD_ARG="$2"       # architecture name
 FOURTH_ARG="$3"      # architecture version
 
 OPERATIONS=("build" "run" "list" "remove")
 ARCHS=("armhf" "aarch64" "riscv64" "native")
-VERSIONS=("10" "11" "12" "13" "14" "all")
+VERSIONS=("10" "11" "12" "13" "14")
  
 
 if [ $UID != 0 ]; then
@@ -50,7 +50,8 @@ check_command_line_arguments()
       fi
    done
    for version in "${VERSIONS[@]}"; do
-      if [ "${version}" == "${FOURTH_ARG}" ]; then
+      if [ "${version}" == "${FOURTH_ARG}" ] ||
+         [ "${FOURTH_ARG}" == "all" ]; then
          found_fourth_arg=true
       fi
    done
@@ -77,7 +78,7 @@ build_docker_images()
          echo ""
       done
    else
-      plugin="plugin-${THIRD_ARG}-${FOURTH_ARG}"
+      plugin="plugin-${arch}-${FOURTH_ARG}"
       docker build -t "${plugin}" --build-arg \
          ARCH="${arch}" --build-arg VERSION="${version}" .
    fi
@@ -155,7 +156,8 @@ main()
       remove)
          remove_docker_images ;;    # remove the specific images
    esac
+
+   return 0
 }
 
 main
-exit 0

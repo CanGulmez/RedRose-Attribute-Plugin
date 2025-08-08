@@ -4,10 +4,14 @@ FROM base
 
 ARG ARCH=native
 ARG VERSION=13
+
+# from build-time to runtime
+ENV ARCH=${ARCH}
+ENV VERSION=${VERSION}
  
 WORKDIR /home/app
 
 COPY . /home/app/
 
-CMD make ARCH=${ARCH} VERSION=${VERSION}
-# CMD ["make", "ARCH=native", "VERSION=13"]
+CMD make
+# CMD ["make", "ARCH=${ARCH}", "VERSION=${VERSION}"]

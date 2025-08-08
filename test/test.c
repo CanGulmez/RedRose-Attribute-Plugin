@@ -14,18 +14,23 @@ int __airformat__ DataGet(unsigned int ctlType, void *pvArg,
    return 0;
 }
 
+void *func(void *)
+{
+
+}
+
 void main(int argc, char *argv[])
 {
    int ret;
    unsigned int ctlType;
    void *pvArg;
 
-   unsigned int a;
-   char *b;
-   int *c;
+   // unsigned int a;
+   // char *b;
+   int c;
    void *d;
 
-   ret = DataGet(ctlType, pvArg, "Rwib", a, b, c, d);
+   ret = DataGet(ctlType, pvArg, "Ribf", c, d, &func);
 
    exit(EXIT_SUCCESS);
 }

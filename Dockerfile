@@ -14,4 +14,3 @@ WORKDIR /home/app
 COPY . /home/app/
 
 CMD make
-# CMD ["make", "ARCH=${ARCH}", "VERSION=${VERSION}"]

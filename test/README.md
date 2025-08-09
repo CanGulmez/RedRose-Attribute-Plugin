@@ -1,8 +1,6 @@
-# Test Results of Attribute Plugin
+# The `airformat` Attribute Plugin Test
 
-+ GCC (10.5.0) --> `passed`
-+ GCC (11.5.0) --> `passed`
-+ GCC (12.5.0) --> `passed`
-+ GCC (13.4.0) --> `passed`
-+ GCC (14.3.0) --> `passed`
-+ GCC (15.1.0) --> `passed`
++ Test architectures: `x86_64`, `armhf`, `aarch64`, ``
+
+Some data type mismatchs were detected between different
+architectures.

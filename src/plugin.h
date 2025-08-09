@@ -42,6 +42,8 @@
 
 /* GCC version compatibility */
 
+
+
 #if defined(__GNUC__) && (__GNUC__ < 10)
 #error "This plugin doesn't support before GCC 10.x.x version"
 #endif

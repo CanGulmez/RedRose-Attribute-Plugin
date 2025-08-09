@@ -260,10 +260,16 @@ static tree catch_airformat_attr(tree *t, int *walk_subtrees, void *data)
          slot = htab_find_slot(custom_attr_map, &uid, NO_INSERT);
          if (slot && *slot) {
             info = (struct custom_attr_info *) *slot;
-            /* Converts 1-based indices 0-based */
             format_idx = info->format_idx;
             first_idx = info->first_idx;
             num_args = call_expr_nargs(*t);
+
+            for (i = 0; i < (num_args - format_idx); i++) {
+               arg = CALL_EXPR_ARG(*t, format_idx + i);
+               arg_type = TREE_TYPE(arg);
+               type_name = get_exact_type_name(arg_type);
+               printf("Arg %d#: %s\n", format_idx + i + 1, type_name);
+            }
 
             /* Retrieves the format string argument */
             format_tree = CALL_EXPR_ARG(*t, format_idx - 1);
@@ -293,7 +299,7 @@ static tree catch_airformat_attr(tree *t, int *walk_subtrees, void *data)
                      }                  
                      /* Don't proceed to next argument */
                      break;
-
+                  
                   case FMT_b:    /* unsigned char[], bool, char*, int, unsigned
                                     int, void* */
                      if (!S(type_name, ARRAY_UNSIGNED_CHAR) && !S(type_name, INT) &&
@@ -518,10 +524,27 @@ int plugin_init(struct plugin_name_args *plugin_info,
    const char *base_name = plugin_info->base_name;
    const char *full_name = plugin_info->full_name;
    const char *curr_time = get_current_time("%X");
+   const char *base_version = gcc_version.basever;
+   char major[2];
+
+#if defined(__x86_64__)
+   printf("x86_64\n");
+#elif defined (__i386__)
+   printf("x86\n");
+#elif defined (__arm__)
+   printf("armhf\n");
+#elif defined (__aarch64__)
+   printf("aarch64");
+#elif defined (__riscv64__) && __riscv_xlen == 64
+   printf("riscv64\n");
+#endif
+ 
+   /* Get major version of GCC and check it */
+   memcpy(major, base_version, strlen(major));
+   // printf("%d\n", atoi(major));
+   // if (__MAJOR__ < 10)
+   //    custom_error("GCC version have to be at least 10.x");
    
-   // if (!plugin_default_version_check(version, &gcc_version))
-   //    custom_error("Found plugin version mismatch");
-      
    /* Initialze the hash table with 'HTAB_SIZE'. */
    custom_attr_map = htab_create(HTAB_SIZE, airformat_attr_hash, 
       airformat_attr_eq, NULL); 
@@ -540,7 +563,7 @@ int plugin_init(struct plugin_name_args *plugin_info,
    ); 
 
    fprintf(stdout, "\n[%s] '%s' attribute applied (%s)\n\n", 
-      curr_time, ATTR_NAME, gcc_version.basever);
+      curr_time, ATTR_NAME, base_version);
       
    return EXIT_SUCCESS;
 }

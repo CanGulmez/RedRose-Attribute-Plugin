@@ -1,0 +1,316 @@
+Sending build context to Docker daemon  558.6kB
+Step 1/8 : FROM base
+ ---> 01130f7e1636
+Step 2/8 : ARG ARCH=native
+ ---> Using cache
+ ---> 0fe42712f528
+Step 3/8 : ARG VERSION=13
+ ---> Using cache
+ ---> 9b70e91249e2
+Step 4/8 : ENV ARCH=${ARCH}
+ ---> Using cache
+ ---> 9a213cd8ef9f
+Step 5/8 : ENV VERSION=${VERSION}
+ ---> Using cache
+ ---> e7ca508d72ca
+Step 6/8 : WORKDIR /home/app
+ ---> Using cache
+ ---> e88a641dfcf1
+Step 7/8 : COPY . /home/app/
+ ---> 714480506086
+Step 8/8 : CMD make
+ ---> Running in 74ea00691152
+ ---> Removed intermediate container 74ea00691152
+ ---> 82594c94091b
+Successfully built 82594c94091b
+Successfully tagged plugin-native-10:latest
+
+Sending build context to Docker daemon  559.6kB
+Step 1/8 : FROM base
+ ---> 01130f7e1636
+Step 2/8 : ARG ARCH=native
+ ---> Using cache
+ ---> 0fe42712f528
+Step 3/8 : ARG VERSION=13
+ ---> Using cache
+ ---> 9b70e91249e2
+Step 4/8 : ENV ARCH=${ARCH}
+ ---> Using cache
+ ---> 9a213cd8ef9f
+Step 5/8 : ENV VERSION=${VERSION}
+ ---> Using cache
+ ---> 15bdf19f5d43
+Step 6/8 : WORKDIR /home/app
+ ---> Using cache
+ ---> 054eebca4436
+Step 7/8 : COPY . /home/app/
+ ---> c24d4bcf2181
+Step 8/8 : CMD make
+ ---> Running in e4059d3cb1fb
+ ---> Removed intermediate container e4059d3cb1fb
+ ---> 5e8f47c07da6
+Successfully built 5e8f47c07da6
+Successfully tagged plugin-native-11:latest
+
+Sending build context to Docker daemon  560.1kB
+Step 1/8 : FROM base
+ ---> 01130f7e1636
+Step 2/8 : ARG ARCH=native
+ ---> Using cache
+ ---> 0fe42712f528
+Step 3/8 : ARG VERSION=13
+ ---> Using cache
+ ---> 9b70e91249e2
+Step 4/8 : ENV ARCH=${ARCH}
+ ---> Using cache
+ ---> 9a213cd8ef9f
+Step 5/8 : ENV VERSION=${VERSION}
+ ---> Using cache
+ ---> 6aca827058c3
+Step 6/8 : WORKDIR /home/app
+ ---> Using cache
+ ---> 20731a33d9f2
+Step 7/8 : COPY . /home/app/
+ ---> c4b4d23284d7
+Step 8/8 : CMD make
+ ---> Running in c6d452fb8620
+ ---> Removed intermediate container c6d452fb8620
+ ---> 574328a2be4f
+Successfully built 574328a2be4f
+Successfully tagged plugin-native-12:latest
+
+Sending build context to Docker daemon  560.6kB
+Step 1/8 : FROM base
+ ---> 01130f7e1636
+Step 2/8 : ARG ARCH=native
+ ---> Using cache
+ ---> 0fe42712f528
+Step 3/8 : ARG VERSION=13
+ ---> Using cache
+ ---> 9b70e91249e2
+Step 4/8 : ENV ARCH=${ARCH}
+ ---> Using cache
+ ---> 9a213cd8ef9f
+Step 5/8 : ENV VERSION=${VERSION}
+ ---> Using cache
+ ---> 865ece092e7f
+Step 6/8 : WORKDIR /home/app
+ ---> Using cache
+ ---> 84463657f5f5
+Step 7/8 : COPY . /home/app/
+ ---> 5c5e8b46dd73
+Step 8/8 : CMD make
+ ---> Running in 3a91edffcba4
+ ---> Removed intermediate container 3a91edffcba4
+ ---> 267c19736ef6
+Successfully built 267c19736ef6
+Successfully tagged plugin-native-13:latest
+
+Sending build context to Docker daemon  561.7kB
+Step 1/8 : FROM base
+ ---> 01130f7e1636
+Step 2/8 : ARG ARCH=native
+ ---> Using cache
+ ---> 0fe42712f528
+Step 3/8 : ARG VERSION=13
+ ---> Using cache
+ ---> 9b70e91249e2
+Step 4/8 : ENV ARCH=${ARCH}
+ ---> Using cache
+ ---> 9a213cd8ef9f
+Step 5/8 : ENV VERSION=${VERSION}
+ ---> Using cache
+ ---> e5834ca157b1
+Step 6/8 : WORKDIR /home/app
+ ---> Using cache
+ ---> 2c1ae6e969a2
+Step 7/8 : COPY . /home/app/
+ ---> 6945a785fbc0
+Step 8/8 : CMD make
+ ---> Running in 8f6844a978aa
+ ---> Removed intermediate container 8f6844a978aa
+ ---> 2bc98cc60a1a
+Successfully built 2bc98cc60a1a
+Successfully tagged plugin-native-14:latest
+
+REPOSITORY          TAG       IMAGE ID       CREATED             SIZE
+plugin-native-14    latest    2bc98cc60a1a   2 seconds ago    4.98GB
+plugin-native-13    latest    267c19736ef6   9 seconds ago    4.98GB
+plugin-native-12    latest    574328a2be4f   17 seconds ago   4.98GB
+plugin-native-11    latest    5e8f47c07da6   25 seconds ago   4.98GB
+plugin-native-10    latest    82594c94091b   33 seconds ago   4.98GB
+g++-10 -I/usr/lib/gcc/x86_64-linux-gnu/10/plugin/include -shared -fPIC -o  plugin.so ./src/plugin.c 
+gcc-10				   ./test/test.c -o ./test/test -fplugin=./plugin.so
+
+[10:20:35] 'airformat' attribute applied (10.5.0)
+
+Arg 4#: int
+Arg 5#: int
+Arg 6#: int
+Arg 7#: long
+Arg 8#: double
+Arg 9#: long double
+Arg 10#: int
+Arg 11#: int
+Arg 12#: unsigned int
+Arg 13#: unsigned long
+Arg 14#: char*
+Arg 15#: int*
+Arg 16#: double*
+Arg 17#: long double*
+Arg 18#: void*
+Arg 19#: void**
+Arg 20#: unsigned char*
+Arg 21#: unsigned int*
+Arg 22#: char[]
+Arg 23#: int[]
+Arg 24#: double[]
+Arg 25#: long double[]
+Arg 26#: unsigned char[]
+Arg 27#: unsigned int[]
+Arg 28#: void* (void**, void*)
+Arg 29#: int* (void*)
+Arg 30#: struct
+Arg 31#: unsigned int
+rm -rf plugin.so
+
+g++-11 -I/usr/lib/gcc/x86_64-linux-gnu/11/plugin/include -shared -fPIC -o  plugin.so ./src/plugin.c 
+gcc-11				   ./test/test.c -o ./test/test -fplugin=./plugin.so
+
+[10:20:43] 'airformat' attribute applied (11.4.0)
+
+Arg 4#: int
+Arg 5#: int
+Arg 6#: int
+Arg 7#: long
+Arg 8#: double
+Arg 9#: long double
+Arg 10#: int
+Arg 11#: int
+Arg 12#: unsigned int
+Arg 13#: unsigned long
+Arg 14#: char*
+Arg 15#: int*
+Arg 16#: double*
+Arg 17#: long double*
+Arg 18#: void*
+Arg 19#: void**
+Arg 20#: unsigned char*
+Arg 21#: unsigned int*
+Arg 22#: char[]
+Arg 23#: int[]
+Arg 24#: double[]
+Arg 25#: long double[]
+Arg 26#: unsigned char[]
+Arg 27#: unsigned int[]
+Arg 28#: void* (void**, void*)
+Arg 29#: int* (void*)
+Arg 30#: struct
+Arg 31#: unsigned int
+rm -rf plugin.so
+
+g++-12 -I/usr/lib/gcc/x86_64-linux-gnu/12/plugin/include -shared -fPIC -o  plugin.so ./src/plugin.c 
+gcc-12				   ./test/test.c -o ./test/test -fplugin=./plugin.so
+
+[10:20:52] 'airformat' attribute applied (12.3.0)
+
+Arg 4#: int
+Arg 5#: int
+Arg 6#: int
+Arg 7#: long
+Arg 8#: double
+Arg 9#: long double
+Arg 10#: int
+Arg 11#: int
+Arg 12#: unsigned int
+Arg 13#: unsigned long
+Arg 14#: char*
+Arg 15#: int*
+Arg 16#: double*
+Arg 17#: long double*
+Arg 18#: void*
+Arg 19#: void**
+Arg 20#: unsigned char*
+Arg 21#: unsigned int*
+Arg 22#: char[]
+Arg 23#: int[]
+Arg 24#: double[]
+Arg 25#: long double[]
+Arg 26#: unsigned char[]
+Arg 27#: unsigned int[]
+Arg 28#: void* (void**, void*)
+Arg 29#: int* (void*)
+Arg 30#: struct
+Arg 31#: unsigned int
+rm -rf plugin.so
+
+g++-13 -I/usr/lib/gcc/x86_64-linux-gnu/13/plugin/include -shared -fPIC -o  plugin.so ./src/plugin.c 
+gcc-13				   ./test/test.c -o ./test/test -fplugin=./plugin.so
+
+[10:21:00] 'airformat' attribute applied (13.3.0)
+
+Arg 4#: int
+Arg 5#: int
+Arg 6#: int
+Arg 7#: long
+Arg 8#: double
+Arg 9#: long double
+Arg 10#: int
+Arg 11#: int
+Arg 12#: unsigned int
+Arg 13#: unsigned long
+Arg 14#: char*
+Arg 15#: int*
+Arg 16#: double*
+Arg 17#: long double*
+Arg 18#: void*
+Arg 19#: void**
+Arg 20#: unsigned char*
+Arg 21#: unsigned int*
+Arg 22#: char[]
+Arg 23#: int[]
+Arg 24#: double[]
+Arg 25#: long double[]
+Arg 26#: unsigned char[]
+Arg 27#: unsigned int[]
+Arg 28#: void* (void**, void*)
+Arg 29#: int* (void*)
+Arg 30#: struct
+Arg 31#: unsigned int
+rm -rf plugin.so
+
+g++-14 -I/usr/lib/gcc/x86_64-linux-gnu/14/plugin/include -shared -fPIC -o  plugin.so ./src/plugin.c 
+gcc-14				   ./test/test.c -o ./test/test -fplugin=./plugin.so
+
+[10:21:09] 'airformat' attribute applied (14.2.0)
+
+Arg 4#: int
+Arg 5#: int
+Arg 6#: int
+Arg 7#: long
+Arg 8#: double
+Arg 9#: long double
+Arg 10#: int
+Arg 11#: int
+Arg 12#: unsigned int
+Arg 13#: unsigned long
+Arg 14#: char*
+Arg 15#: int*
+Arg 16#: double*
+Arg 17#: long double*
+Arg 18#: void*
+Arg 19#: void**
+Arg 20#: unsigned char*
+Arg 21#: unsigned int*
+Arg 22#: char[]
+Arg 23#: int[]
+Arg 24#: double[]
+Arg 25#: long double[]
+Arg 26#: unsigned char[]
+Arg 27#: unsigned int[]
+Arg 28#: void* (void**, void*)
+Arg 29#: int* (void*)
+Arg 30#: struct
+Arg 31#: unsigned int
+rm -rf plugin.so
+

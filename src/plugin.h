@@ -17,6 +17,8 @@
 #include <errno.h>
 #include <time.h>
 #include <sys/time.h>
+#include <elf.h>
+#include <link.h>
  
 /* GCC-Plugin libraries */
  
@@ -39,14 +41,24 @@
 #include <tree-iterator.h>
 #include <tree-inline.h>
 #include <vec.h>
+#include <tm.h>
+#include <config.h>
+#include <system.h>
+#include <target.h>
+#include <opts.h>
 
 /* GCC version compatibility */
-
-
 
 #if defined(__GNUC__) && (__GNUC__ < 10)
 #error "This plugin doesn't support before GCC 10.x.x version"
 #endif
+
+/* Target architectures */
+
+#define TA_x86_64                            "x86_64"
+#define TA_ARMHF                             "armhf"
+#define TA_AARCH64                           "aarch64"
+#define TA_RISCV64                           "riscv64"
 
 /* Constant definations */
  
@@ -72,8 +84,8 @@
 
 #define POINTER_CHAR                         "char*"
 #define POINTER_INT                          "int*"
-#define POINTER_DOUBLE                       "double*"
-#define POINTER_LONG_DOUBLE                  "long double*"
+#define POINTER_FLOAT                        "double*"
+#define POINTER_LONG_FLOAT                   "long double*"
 #define POINTER_VOID                         "void*"
 #define POINTER_DOUBLE_VOID                  "void**"
 #define POINTER_UNSIGNED_CHAR                "unsigned char*"
@@ -121,8 +133,9 @@ struct custom_attr_info {              /* Hash table info */
    int first_idx;
 };
 
+const char *target_arch = NULL;        /* Target architecture */ 
 int plugin_is_GPL_compatible;          /* MUST be defined */
-htab_t custom_attr_map = NULL;         /* Global hash table */         
+htab_t custom_attr_map = NULL;         /* Global hash table */  
 
 /* Function prototypes */
 

@@ -18,13 +18,33 @@ static const char* get_current_time(const char* format)
    local = localtime(&t);     /* Current local 'tm' */
    if (local == NULL)
       syscall_error();
-
+ 
    s = strftime(buffer, BUFFER_SIZE, (format != NULL) ? 
       format : "%c", local);  /* Default format '%c' */
    if (s == 0)
       syscall_error();
 
    return buffer;
+}
+ 
+/**
+ * Get the target binary architecture to customize plugin logic.
+ */
+static void get_target_architecture(struct plugin_name_args *info)
+{
+   const char *key, *value;
+
+   key = info->argv[0].key;          /* plugin key */
+   value = info->argv[0].value;      /* plugin value */
+   if (S(key, "target-arch")) {
+      target_arch = S(value, TA_x86_64)  ? TA_x86_64  :
+                    S(value, TA_ARMHF)   ? TA_ARMHF   : 
+                    S(value, TA_AARCH64) ? TA_AARCH64 :
+                    S(value, TA_RISCV64) ? TA_RISCV64 :
+                    "unknown";
+   } else {
+      custom_error("Unexpected plugin argument key: '%s'", key);
+   }
 }
 
 /**
@@ -73,7 +93,7 @@ static tree airformat_attribute(tree *node, tree name,
 
    return NULL_TREE;
 }
-
+ 
 /**
  * Get the code line from source that is used with 'airformat' attribute.
  */
@@ -133,7 +153,7 @@ static const char *get_exact_type_name(tree type)
          } else if (TYPE_PRECISION(type) == 64) {
             return TYPE_UNSIGNED(type) ? UNSIGNED_LONG : LONG; 
          } else {
-            return GENERIC_INT;
+            return GENERIC_INT; 
          }
       case REAL_TYPE:
          /** 
@@ -190,7 +210,7 @@ static const char *get_exact_type_name(tree type)
                TREE_CODE(TREE_TYPE(el_type)) == VOID_TYPE) {
             return POINTER_DOUBLE_VOID;
          } else if (el_code == REAL_TYPE) {
-            return (TYPE_PRECISION(el_type) == 64) ? POINTER_DOUBLE : POINTER_LONG_DOUBLE;
+            return (TYPE_PRECISION(el_type) == 64) ? POINTER_FLOAT : POINTER_LONG_FLOAT;
          } else if (el_code == FUNCTION_TYPE) {
             char first = 1;
             static char buffer[BUFFER_SIZE];
@@ -264,19 +284,19 @@ static tree catch_airformat_attr(tree *t, int *walk_subtrees, void *data)
             first_idx = info->first_idx;
             num_args = call_expr_nargs(*t);
 
-            for (i = 0; i < (num_args - format_idx); i++) {
-               arg = CALL_EXPR_ARG(*t, format_idx + i);
-               arg_type = TREE_TYPE(arg);
-               type_name = get_exact_type_name(arg_type);
-               printf("Arg %d#: %s\n", format_idx + i + 1, type_name);
-            }
+            // for (i = 0; i < (num_args - format_idx); i++) {
+            //    arg = CALL_EXPR_ARG(*t, format_idx + i);
+            //    arg_type = TREE_TYPE(arg);
+            //    type_name = get_exact_type_name(arg_type);
+            //    printf("Arg %d#: %s\n", format_idx + i + 1, type_name);
+            // }
 
             /* Retrieves the format string argument */
             format_tree = CALL_EXPR_ARG(*t, format_idx - 1);
             format = c_getstr(format_tree);
             if (!format) 
                custom_error("Cannot get format specifier properly");
-
+ 
             index = 0;
             for (i = 0; i < strlen(format); i++) {
                arg = CALL_EXPR_ARG(*t, format_idx + index);
@@ -285,11 +305,14 @@ static tree catch_airformat_attr(tree *t, int *walk_subtrees, void *data)
                code_line = get_code_line(xloc.file, xloc.line);
                prefix = strstr(code_line, "\"");
                prelen = strlen(code_line) - strlen(prefix) + i + 1;
-               /* Extract the type name of arguments and format specifiers */
                arg_type = TREE_TYPE(arg);
-               type_name = get_exact_type_name(arg_type);
                fmt_char = format[i];
-               
+
+               /* According to target binary architecture, make some changes to
+                  provide consistancy between different compilers and versions.
+                  
+                  NOTE: THIS IS NOT SAFE WAY! CHANGE THIS LOGIC IN FURTHER    */
+               type_name = get_exact_type_name(arg_type);
                switch (fmt_char) {
                   case FMT_R:    /* MUST be at beginning, doesn't expect any argument */
                      if (i != 0) {
@@ -335,10 +358,15 @@ static tree catch_airformat_attr(tree *t, int *walk_subtrees, void *data)
                            prelen);
                      }
                      index ++;   /* Next argument */
+
                      /* Proceed the second argument of format specifier 'w' */
                      arg = CALL_EXPR_ARG(*t, format_idx + index);
                      arg_type = TREE_TYPE(arg);
                      type_name = get_exact_type_name(arg_type);
+                     
+                     if (!S(target_arch, TA_x86_64) && S(type_name, POINTER_UNSIGNED_CHAR))
+                        type_name = POINTER_CHAR;  /* NOT SAFE! CHANGE IT */
+
                      /* Check the type of second parameter of format specifier 'w' */
                      if (!S(type_name, POINTER_CHAR)) {
                         sprintf(errmsg, "Format specifier '%c' accepts '%s' as "
@@ -360,7 +388,10 @@ static tree catch_airformat_attr(tree *t, int *walk_subtrees, void *data)
                      index ++;   /* Next argument */
                      break;
 
-                  case FMT_s:    /* char[], char*, unsigned char[] */         
+                  case FMT_s:    /* char[], char*, unsigned char[] */  
+                     if (!S(target_arch, TA_x86_64) && S(type_name, POINTER_UNSIGNED_CHAR))
+                           type_name = POINTER_CHAR;  /* NOT SAFE! CHANGE IT */
+
                      if (!S(type_name, ARRAY_CHAR) && !S(type_name, POINTER_CHAR) &&
                          !S(type_name, ARRAY_UNSIGNED_CHAR)) {
                         sprintf(errmsg, "Format specifier '%c' accepts '%s', '%s' or "
@@ -403,6 +434,9 @@ static tree catch_airformat_attr(tree *t, int *walk_subtrees, void *data)
                      break;
 
                   case FMT_t:    /* char* */
+                     if (!S(target_arch, TA_x86_64) && S(type_name, POINTER_UNSIGNED_CHAR))
+                           type_name = POINTER_CHAR;  /* NOT SAFE! CHANGE IT */
+
                      if (!S(type_name, POINTER_CHAR)) {
                         sprintf(errmsg, "Format specifier '%c' accepts '%s' but"
                            " given '%s'", FMT_P, POINTER_CHAR, type_name);
@@ -422,7 +456,7 @@ static tree catch_airformat_attr(tree *t, int *walk_subtrees, void *data)
                      }
                      index ++;   /* Next argument */
                      break;
-
+ 
                   case FMT_H:    /* int* (void*) */
                      decl = "int* (void*)";
                      if (!S(type_name, decl)) {
@@ -519,32 +553,17 @@ static void register_airformat(void *event_data, void *user_data)
  * Initialize the plugin with registered `airformat` attribute.
  */
 int plugin_init(struct plugin_name_args *plugin_info,
-                struct plugin_gcc_version *version)
+                struct plugin_gcc_version *plugin_version)
 {
    const char *base_name = plugin_info->base_name;
    const char *full_name = plugin_info->full_name;
    const char *curr_time = get_current_time("%X");
    const char *base_version = gcc_version.basever;
-   char major[2];
-
-#if defined(__x86_64__)
-   printf("x86_64\n");
-#elif defined (__i386__)
-   printf("x86\n");
-#elif defined (__arm__)
-   printf("armhf\n");
-#elif defined (__aarch64__)
-   printf("aarch64");
-#elif defined (__riscv64__) && __riscv_xlen == 64
-   printf("riscv64\n");
-#endif
  
-   /* Get major version of GCC and check it */
-   memcpy(major, base_version, strlen(major));
-   // printf("%d\n", atoi(major));
-   // if (__MAJOR__ < 10)
-   //    custom_error("GCC version have to be at least 10.x");
-   
+   /* Set the 'target_arch' to customize the attribute 
+      behaviour according to target architecture */
+   get_target_architecture(plugin_info);
+ 
    /* Initialze the hash table with 'HTAB_SIZE'. */
    custom_attr_map = htab_create(HTAB_SIZE, airformat_attr_hash, 
       airformat_attr_eq, NULL); 

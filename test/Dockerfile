@@ -17,7 +17,7 @@ RUN apt install -y \
     gcc-12-plugin-dev gcc-13-plugin-dev \
     gcc-14-plugin-dev
 
-# ARM, hard-floating, compiler (armhf)  
+# ARM, hard-floating 32-bit, compilers (armhf)  
 RUN apt install -y \
     gcc-10-arm-linux-gnueabihf gcc-11-arm-linux-gnueabihf \
     gcc-12-arm-linux-gnueabihf gcc-13-arm-linux-gnueabihf \
@@ -47,3 +47,18 @@ RUN apt install -y \
 # GMP (GNU Multiple Precision Arithmetic Library)
 RUN apt install -y \
     libgmp-dev libmpc-dev
+
+# Building GCC from Source with Plugin Support
+
+# RUN apt install -y \
+#     tar git build-essential gawk texinfo bison flex wget \
+#     wget https://ftp.gnu.org/gnu/gcc/gcc-13.3.0/gcc-13.3.0.tar.xz \
+#     tar -xf gcc-13.3.0.tar.xz \ 
+#     cd gcc-13.3.0 \
+#     ./configure \
+#         --host=x86_64-linux-gnu \         
+#         --target=arm-linux-gnueabihf \ 
+#         --enable-plugin \ 
+#         --prefix=/opt \
+#     make -j$(nproc) \ 
+#     make install

@@ -48,6 +48,10 @@ RUN apt install -y \
 RUN apt install -y \
     libgmp-dev libmpc-dev
 
+# Memory tracker with valgrind program
+RUN apt install -y \
+    valgrind
+
 # Building GCC from Source with Plugin Support
 
 # RUN apt install -y \

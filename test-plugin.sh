@@ -23,7 +23,7 @@ usage_error()
    echo "'airformat' attribute plugin testing script"
    echo "   OPERATION            build/run/list/remove"
    echo "   ARCH                 armhf/aarch64/riscv64/native"
-   echo "   VERSION              10/11/12/13/14/all"
+   echo "   VERSION              10/11/12/13/14/"
    echo ""
    echo "This script was written for testing 'airformat' attribute"
    echo "plugin using Docker tools. The plugin will be tested with"
@@ -40,12 +40,14 @@ check_command_line_arguments()
    local found_fourth_arg=false
 
    for operation in "${OPERATIONS[@]}"; do 
-      if [ "${operation}" == "${SECOND_ARG}" ]; then
+      if [ "${operation}" == "${SECOND_ARG}" ] ||
+         [ "${SECOND_ARG}" == "all" ]; then
          found_second_arg=true
       fi
    done
    for arch in "${ARCHS[@]}"; do
-      if [ "${arch}" == "${THIRD_ARG}" ]; then
+      if [ "${arch}" == "${THIRD_ARG}" ] ||
+         [ "${THIRD_ARG}" == "all" ]; then
          found_third_arg=true
       fi
    done
@@ -65,7 +67,7 @@ check_command_line_arguments()
    return 0
 }
 
-build_docker_images()
+build_docker_image()
 {
    local plugin=""
    local arch="${THIRD_ARG}"
@@ -85,12 +87,28 @@ build_docker_images()
  
    return 0
 }
+ 
+build_all_docker_images()
+{
+   local plugin=""
 
-run_docker_images()
+   for arch in "${ARCHS[@]}"; do
+      for version in "${VERSIONS[@]}"; do 
+         plugin="plugin-${arch}-${version}" # docker image name
+         docker build -t "${plugin}" --build-arg \
+            ARCH="${arch}" --build-arg VERSION="${version}" .
+      done
+   done
+
+   return 0
+}
+
+run_docker_image()
 {
    local plugin=""
    local arch="${THIRD_ARG}"
 
+   echo ""
    if [ "${FOURTH_ARG}" == "all" ]; then
       for version in "${VERSIONS[@]}"; do
          plugin="plugin-${arch}-${version}"  # docker image name
@@ -105,11 +123,27 @@ run_docker_images()
    return 0
 }
 
-list_docker_images()
+run_all_docker_images()
+{
+   local plugin=""
+
+   echo ""
+   for arch in "${ARCHS[@]}"; do
+      for version in "${VERSIONS[@]}"; do 
+         plugin="plugin-${arch}-${version}" # docker image name
+         docker run "$plugin"
+      done
+   done
+
+   return 0
+}
+ 
+list_docker_image()
 {
    local plugin=""
    local arch="${THIRD_ARG}"
 
+   echo ""
    echo "REPOSITORY          TAG       IMAGE ID       CREATED             SIZE"
    if [ "${FOURTH_ARG}" == "all" ]; then
       docker images | grep "plugin-${arch}-*" > .txt
@@ -124,7 +158,18 @@ list_docker_images()
    return 0
 }
 
-remove_docker_images()
+list_all_docker_images()
+{
+   local plugin=""
+
+   echo ""
+   echo "REPOSITORY          TAG       IMAGE ID       CREATED             SIZE"
+   docker images | grep "plugin-*" > .txt
+   cat .txt
+   rm -rf .txt
+}
+
+remove_docker_image()
 {
    local plugin=""
    local arch="${THIRD_ARG}"
@@ -142,22 +187,42 @@ remove_docker_images()
    return 0
 }
 
+remove_all_docker_images()
+{
+   local plugin=""
+
+   for arch in "${ARCHS[@]}"; do
+      for version in "${VERSIONS[@]}"; do 
+         plugin="plugin-${arch}-${version}" # docker image name
+         docker rmi -f "$plugin"
+      done
+   done
+
+   return 0
+}
+
 main()
 {
    check_command_line_arguments
 
    case "${SECOND_ARG}" in
       build)
-         build_docker_images ;;     # build the plugin images
+         build_docker_image ;;     
       run)
-         run_docker_images ;;       # run the built images
+         run_docker_image ;;    
       list)
-         list_docker_images ;;      # list the current images
+         list_docker_image ;;      
       remove)
-         remove_docker_images ;;    # remove the specific images
+         remove_docker_image ;;  
+      all)
+         build_all_docker_images
+         list_all_docker_images 
+         run_all_docker_images
+         remove_all_docker_images ;; 
    esac
 
    return 0
 }
 
 main
+ 

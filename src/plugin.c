@@ -5,17 +5,40 @@
 #include "plugin.h"
 
 /**
+ * Compare the literal strings with each other.
+ */
+static unsigned char S(const char* __restrict__ fliteral, 
+   const char* __restrict__ sliteral)
+{
+   int fnum = 0, snum = 0;
+
+   /* Iterate over both literals until one reaches at end */
+   while (*fliteral != 0 || *sliteral != 0) {
+      if (*fliteral != *sliteral)
+         return false;
+
+      *fliteral ++, *sliteral ++; /* Next characters */
+      if (*fliteral != 0) fnum ++;
+      if (*sliteral != 0) snum ++;
+   }
+   if (fnum != snum)             /* Maybe length mismatch? */
+      return false;
+
+   return true;
+}
+
+/**
  * Get the current time and date to inform registration.
  */
-static const char* get_current_time(const char* format)
+static const char* get_current_time(const char* __restrict__ format)
 {
    time_t t;
    size_t s;
    struct tm *local;
    static char buffer[BUFFER_SIZE];
-
-   t = time(NULL);
-   local = localtime(&t);     /* Current local 'tm' */
+ 
+   t = time(NULL);            /* No need to check error cond. */
+   local = localtime(&t);     
    if (local == NULL)
       syscall_error();
  
@@ -34,8 +57,8 @@ static void get_target_architecture(struct plugin_name_args *info)
 {
    const char *key, *value;
 
-   key = info->argv[0].key;          /* plugin key */
-   value = info->argv[0].value;      /* plugin value */
+   key = info->argv[0].key;          /* plugin arg key */
+   value = info->argv[0].value;      /* plugin arg value */
    if (S(key, "target-arch")) {
       target_arch = S(value, TA_x86_64)  ? TA_x86_64  :
                     S(value, TA_ARMHF)   ? TA_ARMHF   : 
@@ -43,7 +66,7 @@ static void get_target_architecture(struct plugin_name_args *info)
                     S(value, TA_RISCV64) ? TA_RISCV64 :
                     "unknown";
    } else {
-      custom_error("Unexpected plugin argument key: '%s'", key);
+      custom_error(PLUGIN_ERROR_KEY, key);
    }
 }
 
@@ -76,34 +99,38 @@ static tree airformat_attribute(tree *node, tree name,
 { 
    if (TREE_CODE(*node) != FUNCTION_DECL) {
       *no_add_attrs = true;
-      custom_error("The attribute can be applied to only functions");
+      custom_error(PLUGIN_ERROR_SCOPE);
+      return NULL_TREE;
    }
    if (list_length(args) != 2) {
       *no_add_attrs = true; 
-      custom_error("The attribute requires two arguments");
+      custom_error(PLUGIN_ERROR_ARG_NUM);
+      return NULL_TREE;
    }
    tree arg1 = TREE_VALUE(args);
    tree arg2 = TREE_VALUE(TREE_CHAIN(args));
 
    if (TREE_CODE(arg1) != INTEGER_CST || TREE_CODE(arg2) != INTEGER_CST) {
       *no_add_attrs = true;
-      custom_error("The attribute expects constant integer arguments");
+      custom_error(PLUGIN_ERROR_ARG_TYPE);
+      return NULL_TREE;
    }
    *no_add_attrs = false;
 
    return NULL_TREE;
-}
+} 
  
 /**
  * Get the code line from source that is used with 'airformat' attribute.
  */
-static const char *get_code_line(const char *filename, unsigned int line)
+static const char *get_code_line(const char* __restrict__ filename, 
+      unsigned int line)
 {
    FILE *file;
    int curr = 0;
    char *p;
    static char buffer[BUFFER_SIZE];
-   
+
    file = fopen(filename, "r");              /* open the source file */
    if (file == NULL)
       syscall_error();
@@ -270,35 +297,34 @@ static tree catch_airformat_attr(tree *t, int *walk_subtrees, void *data)
    
    code = TREE_CODE(*t);               /* Get the node code */
    if (code == CALL_EXPR) {
-
+ 
       fndecl = get_callee_fndecl(*t);  
       if (fndecl && DECL_NAME(fndecl)) {
          /* Checks if the called function has the ATTR_NAME attribute */
          fndecl_name = IDENTIFIER_POINTER(DECL_NAME(fndecl));
          uid = DECL_UID(fndecl);
-
+ 
          slot = htab_find_slot(custom_attr_map, &uid, NO_INSERT);
          if (slot && *slot) {
             info = (struct custom_attr_info *) *slot;
             format_idx = info->format_idx;
             first_idx = info->first_idx;
             num_args = call_expr_nargs(*t);
-
-            // for (i = 0; i < (num_args - format_idx); i++) {
-            //    arg = CALL_EXPR_ARG(*t, format_idx + i);
-            //    arg_type = TREE_TYPE(arg);
-            //    type_name = get_exact_type_name(arg_type);
-            //    printf("Arg %d#: %s\n", format_idx + i + 1, type_name);
-            // }
+            if (num_args == format_idx)
+               custom_error(PLUGIN_ERROR_ATTR_NUM);
 
             /* Retrieves the format string argument */
             format_tree = CALL_EXPR_ARG(*t, format_idx - 1);
             format = c_getstr(format_tree);
             if (!format) 
-               custom_error("Cannot get format specifier properly");
+               custom_error(PLUGIN_ERROR_FMT);
  
             index = 0;
             for (i = 0; i < strlen(format); i++) {
+               /* Do nothing if the any argument is not supplied. */
+               if (num_args == format_idx)
+                  break;
+
                arg = CALL_EXPR_ARG(*t, format_idx + index);
                arg_loc = EXPR_LOCATION(*t);
                xloc = expand_location(arg_loc);
@@ -307,11 +333,8 @@ static tree catch_airformat_attr(tree *t, int *walk_subtrees, void *data)
                prelen = strlen(code_line) - strlen(prefix) + i + 1;
                arg_type = TREE_TYPE(arg);
                fmt_char = format[i];
-
                /* According to target binary architecture, make some changes to
-                  provide consistancy between different compilers and versions.
-                  
-                  NOTE: THIS IS NOT SAFE WAY! CHANGE THIS LOGIC IN FURTHER    */
+                  provide consistancy between different compilers and versions. */
                type_name = get_exact_type_name(arg_type);
                switch (fmt_char) {
                   case FMT_R:    /* MUST be at beginning, doesn't expect any argument */
@@ -348,7 +371,7 @@ static tree catch_airformat_attr(tree *t, int *walk_subtrees, void *data)
                      }
                      index ++;   /* Next argument */
                      break;
-
+ 
                   case FMT_w:    /* expects two arguments: unsigned int, char* */ 
                      if (!S(type_name, UNSIGNED_INT)) {
                         sprintf(errmsg, "Format specifier '%c' accepts '%s' as "
@@ -513,16 +536,18 @@ static void airformat_callback(void *event_data, void *user_data)
    node = (tree) event_data;
    if (TREE_CODE(node) == FUNCTION_DECL) {
       const char *name = IDENTIFIER_POINTER(DECL_NAME(node));
+
       /* Checks if the function has the ATTR_NAME attribute */
       attr = lookup_attribute(ATTR_NAME, DECL_ATTRIBUTES(node));
       if (attr) {
          args = TREE_VALUE(attr);
          if (list_length(args) != 2)
-            custom_error("The attribute requires two arguments");
+            custom_error(PLUGIN_ERROR_ARG_NUM);
+
          arg1 = TREE_VALUE(args);
          arg2 = TREE_VALUE(TREE_CHAIN(args));
          if (TREE_CODE(arg1) != INTEGER_CST || TREE_CODE(arg2) != INTEGER_CST)
-            custom_error("The attribute expects constant integer arguments");
+            custom_error(PLUGIN_ERROR_ARG_TYPE);
 
          /* Stores the format string index and first variadic argument index */
          info = XNEW(struct custom_attr_info);
@@ -540,7 +565,7 @@ static void airformat_callback(void *event_data, void *user_data)
       walk_tree(&body, catch_airformat_attr, NULL, NULL);
    }
 }
-
+ 
 /**
  * Register the `airformat` attribute into plugin.
  */
@@ -559,7 +584,7 @@ int plugin_init(struct plugin_name_args *plugin_info,
    const char *full_name = plugin_info->full_name;
    const char *curr_time = get_current_time("%X");
    const char *base_version = gcc_version.basever;
- 
+
    /* Set the 'target_arch' to customize the attribute 
       behaviour according to target architecture */
    get_target_architecture(plugin_info);
@@ -567,7 +592,7 @@ int plugin_init(struct plugin_name_args *plugin_info,
    /* Initialze the hash table with 'HTAB_SIZE'. */
    custom_attr_map = htab_create(HTAB_SIZE, airformat_attr_hash, 
       airformat_attr_eq, NULL); 
-
+ 
    register_callback(
       base_name,                    /* Base name of plugin */
       PLUGIN_ATTRIBUTES,            /* Registration event */
@@ -580,9 +605,11 @@ int plugin_init(struct plugin_name_args *plugin_info,
       airformat_callback,           /* Attribute handler callback */
       NULL                          /* No need external data */
    ); 
-
+   
    fprintf(stdout, "\n[%s] '%s' attribute applied (%s)\n\n", 
       curr_time, ATTR_NAME, base_version);
+
+   // printf("%d\n", S1("hello", "hello"));
       
    return EXIT_SUCCESS;
 }

@@ -17,8 +17,6 @@
 #include <errno.h>
 #include <time.h>
 #include <sys/time.h>
-#include <elf.h>
-#include <link.h>
  
 /* GCC-Plugin libraries */
  
@@ -47,14 +45,8 @@
 #include <target.h>
 #include <opts.h>
 
-/* GCC version compatibility */
-
-#if defined(__GNUC__) && (__GNUC__ < 10)
-#error "This plugin doesn't support before GCC 10.x.x version"
-#endif
-
 /* Target architectures */
-
+ 
 #define TA_x86_64                            "x86_64"
 #define TA_ARMHF                             "armhf"
 #define TA_AARCH64                           "aarch64"
@@ -125,6 +117,13 @@
 #define FMT_l                                'l'
 #define FMT_r                                'r'
 
+#define PLUGIN_ERROR_KEY                     "Unexpected plugin argument key: '%s'"
+#define PLUGIN_ERROR_SCOPE                   "'airformat' attribute only can be applied to functions"
+#define PLUGIN_ERROR_ARG_NUM                 "'airformat' attribute expects just two arguments"
+#define PLUGIN_ERROR_ARG_TYPE                "'airformat' attribute expects constant integer arguments"
+#define PLUGIN_ERROR_ATTR_NUM                "Not found any argument to inspect with format specifier"
+#define PLUGIN_ERROR_FMT                     "Cannot get the format specifiers properly"
+
 /* Plugin-specific declarations */
 
 struct custom_attr_info {              /* Hash table info */
@@ -151,8 +150,8 @@ int plugin_init(struct plugin_name_args *, struct plugin_gcc_version *);
 
 static struct attribute_spec airformat_attr = {
    .name = ATTR_NAME,
-   .min_length = 2,
-   .max_length = 2, 
+   .min_length = 0,
+   .max_length = -1, 
    .decl_required = true,
    .type_required = false,                   
    .function_type_required = false,  
@@ -160,21 +159,19 @@ static struct attribute_spec airformat_attr = {
    .handler = airformat_attribute, 
    .exclude = NULL
 }; 
-
+ 
 /* General-purpose and error macro function */
  
 #define syscall_error() do {                                                                    \
-   fprintf(stderr, "*** ERROR: %s (%s::%d) ***\n", xstrerror(errno), __FILE__, __LINE__);       \
-   exit(EXIT_FAILURE);                                                                          \
+   fprintf(stderr, "\n*** ERROR: %s (%s::%d) ***\n", xstrerror(errno), __FILE__, __LINE__);     \
 } while (0)
 
 #define custom_error(errmsg, ...) do {                                                          \
-   fprintf(stderr, "*** ERROR: " errmsg " (%s::%d) ***\n", ##__VA_ARGS__, __FILE__, __LINE__);  \
-   exit(EXIT_FAILURE);                                                                          \
+   fprintf(stderr, "\n*** ERROR: " errmsg " (%s::%d) ***\n", ##__VA_ARGS__, __FILE__, __LINE__);\
 } while (0)
 
 #define specifier_error(errmsg, code, file, line, space) do {                                   \
-   fprintf(stderr, "In source file '%s'\n", file);                                              \
+   fprintf(stderr, "\nIn source file '%s'\n", file);                                            \
    fprintf(stderr, "%s\n", errmsg);                                                             \
    fprintf(stderr, "   %d | %s\n", line, code_line);                                            \
    if (space != -1) {                                                                           \
@@ -188,9 +185,6 @@ static struct attribute_spec airformat_attr = {
       fprintf(stderr, "|\n");                                                                   \
    }                                                                                            \
    fprintf(stderr, "Exited with status %d\n", EXIT_FAILURE);                                    \
-   exit(EXIT_FAILURE);                                                                          \
 } while (0)
-
-#define S(fstring, sstring)               (strcmp(fstring, sstring) == 0)
 
 #endif /* __ATTR_PLUGIN */ 

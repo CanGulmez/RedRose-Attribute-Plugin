@@ -1,5 +1,5 @@
 /**
- * Test Porgram
+ * The `airformat` Attribute Test Porgram
  */
 
 #include <stdio.h>
@@ -7,75 +7,95 @@
 #include <stdbool.h>
 #include <unistd.h>
 
-#define __airformat__   __attribute__((airformat(3, 4)))
+/**
+ * Correct attribute declaration
+ */
+#define __airformat__     __attribute__((airformat(3, 4)))
 
 int __airformat__ DataGet(unsigned int ctlType, void *pvArg, 
-                          const char *pcFormat, ...)
-{
-   return 0;
-}
+                          const char *pcFormat, ...) { }
 
-void *func1(void **a, void *b)
-{
-   
-}
+/**
+ * Test Case 1
+ * 
+ * Apply the attribute to non-function object.
+ */
+#define __airformat1__   __attribute__((airformat(3, 4)))
 
-int *func2(void *a)
-{
-   return 0;
-}
+__airformat1__ int x;
 
-typedef struct {
-   int a;
-   int b;
-} x_t;
+/**
+ * Test Case 2
 
-typedef enum {
-   A,
-   B,
-   C
-} y_t;
+ * Define the one argument of attribute declaration as string.
+ */
+#define __airformat2__   __attribute__((airformat("3", 4)))
+
+int __airformat2__ DataGet2(unsigned int ctlType, void *pvArg, 
+                            const char *pcFormat, ...) { }
+
+/**
+ * Test Case 3
+ * 
+ * Use missing arguments for attribute declaration.
+ */
+#define __airformat3__     __attribute__((airformat(3)))
+
+int __airformat3__ DataGet3(unsigned int ctlType, void *pvArg, 
+                            const char *pcFormat, ...) { }
+
+/**
+ * Test Case 4
+ * 
+ * Use extra arguments for attribute declaration.
+ */
+#define __airformat4__     __attribute__((airformat(3, 4, 5)))
+
+int __airformat4__ DataGet4(unsigned int ctlType, void *pvArg, 
+                            const char *pcFormat, ...) { }
+
+int *func1(void **a, void *b) { }
+int *func2(void *a) { }
 
 void main(int argc, char *argv[])
 {
    int ret;
    unsigned int ctlType;
    void *pvArg;
+   int a;
+   unsigned int b;
+   char *c;
+   void *d;
+   char *e;
 
-   // int a;
-   // char b;
-   // short c;
-   // long d;
-   // double e;
-   // long double f;
-   // unsigned char g;
-   // unsigned short h;
-   unsigned int i;
-   // unsigned long j;
-   char *k;
-   // int *l;
-   // double *m;
-   // long double *n;
-   void *o;
-   // void **p;
-   // unsigned char *r;
-   // unsigned int *s;
-   // char t[50];
-   // int u[50];
-   // double v[50];
-   // long double y[50];
-   // unsigned char z[50];
-   // unsigned int aa[50];
-   // x_t ab;
-   // y_t ac;
+   /** 
+    * Test Case 5
+    * 
+    * Use all format speficiers correctly with the corrospending arguments.
+    */
+   ret = DataGet(ctlType, pvArg, "RiwbthH", a, b, c, d, e, &func1, &func2);
 
-   ret = DataGet(ctlType, pvArg, "Riwbt",
-      i, i, k, o, k
-      // , b, c, d, e, f, g,
-      // h, i, j, k, l, m, n, o, p, 
-      // r, s, &t, &u, &v, &y, &z,
-      // &aa, &func1, &func2, ab, ac
-   );
+   /**
+    * Test Case 6
+    * 
+    * Use all format specifiers correctly but give wrong arguments.
+    */
+   ret = DataGet(ctlType, pvArg, "RiwbtHH", a, b, c, d, e, &func1, &func2);
+ 
+   /**
+    * Test Case 7
+    * 
+    * Use some unrecognized format specifiers with no arguments.
+    */
+   ret = DataGet(ctlType, pvArg, "I");
+ 
+   /**
+    * Test Case 8
+    * 
+    * Use some unrecognized format specifiers with arguments.
+    */
+   ret = DataGet(ctlType, pvArg, "I", a);
+
 
    exit(EXIT_SUCCESS);
 }

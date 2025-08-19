@@ -7,7 +7,7 @@ Test versions     : `10`, `11`, `12`, `13`, `14`
    + A `base` image made from `ubuntu:24.04` and native- and cross-compilers with different versions.
    + Multiple specific-image (like aarch64-12) with a compiler and its version built from base image.
    + A bash script that automates testing by using images. Detailed description is below.
-
+ 
 2. Quick Results
    + No found data type mismatch between different versions of same compiler.
    + But found several type mismatch between different architectures. Some of these are normal
@@ -79,7 +79,7 @@ enum              `unsigned int`    `unsigned int`       `unsigned int`       `u
 6. Correct and `safe` way to solve type mismatches
    The safest way is to recompile the GCC from source code for cross-compilers with 
    `--plugin-enable` option. This is long and complex way. It should be done for all compiler
-   architectures and versions by hand by.  
+   architectures and versions hand by hand.  
 
 7. Working with test script
    There is a `test-plugin.sh` script that automates every test. It is self-explanary. Usage is

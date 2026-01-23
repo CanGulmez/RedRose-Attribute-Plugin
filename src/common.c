@@ -1,5 +1,5 @@
 /**
- * The 'airformat' Attribute Plugin Implementation
+ * The 'redrose' Attribute Plugin Implementation
  */
 
 #include "plugin.h"
@@ -8,7 +8,7 @@
  * Compare the literal strings with each other.
  */
 unsigned char S(const char* __restrict__ fliteral, 
-	const char* __restrict__ sliteral)
+					 const char* __restrict__ sliteral)
 {
 	int fnum = 0, snum = 0;
 
@@ -36,7 +36,7 @@ const char* get_current_time(const char* __restrict__ format)
 	size_t s;
 	struct tm *local;
 	static char buffer[BUFFER_SIZE];
- 
+	
 	t = time(NULL);            /* No need to check error cond. */
 	local = localtime(&t);     
 	if (local == NULL)
@@ -51,7 +51,7 @@ const char* get_current_time(const char* __restrict__ format)
 }
   
 /**
- * Get the code line from source that is used with 'airformat' 
+ * Get the code line from source that is used with 'redrose' 
  * attribute.
  */
 const char *get_code_line(const char* __restrict__ filename, 
@@ -62,7 +62,7 @@ const char *get_code_line(const char* __restrict__ filename,
 	char *p;
 	static char buffer[BUFFER_SIZE];
 
-	file = fopen(filename, "r");              /* open the source file */
+	file = fopen(filename, "r");					/* open the source file */
 	if (file == NULL)
 		syscall_error();
 	
@@ -70,13 +70,13 @@ const char *get_code_line(const char* __restrict__ filename,
 	while (fgets(buffer, BUFFER_SIZE, file) != NULL) {
 		curr++;
 		if (curr == line) {
-			if (fclose(file) == -1)              /* close the file */
+			if (fclose(file) == -1)					/* close the file */
 				syscall_error();
 				
-			buffer[strlen(buffer) - 1] = '\0';  /* null-terminating */
+			buffer[strlen(buffer) - 1] = '\0';	/* null-terminating */
 			p = buffer;
 			while (*p == '\t') 
-				p++;                            /* remove leading ' ' */
+				p++;                           	/* remove leading '\t' */
 			memmove(buffer, p, strlen(buffer));
 
 			return buffer; 
@@ -84,3 +84,4 @@ const char *get_code_line(const char* __restrict__ filename,
 	}
 	return NULL;
 }
+ 

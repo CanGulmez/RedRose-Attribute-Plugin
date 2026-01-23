@@ -1,5 +1,5 @@
 /**
- * The 'airformat' Attribute Plugin Implementation
+ * The 'redrose' Attribute Plugin Implementation
  */
 
 #include "plugin.h"
@@ -31,7 +31,7 @@ void get_target_architecture(struct plugin_name_args *info)
 /**
  * Hash function which uses the function-unique UIDs.
  */
-hashval_t airformat_attr_hash(const void *p)
+hashval_t redrose_attr_hash(const void *p)
 {
 	const int *uid = (const int *)p;
 
@@ -41,7 +41,7 @@ hashval_t airformat_attr_hash(const void *p)
 /**
  * Compare the UIDs for lookup.
  */
-int airformat_attr_eq(const void *p1, const void *p2)
+int redrose_attr_eq(const void *p1, const void *p2)
 {
 	const int *uid = (const int *) p1;
 	const struct custom_attr_info *info;
@@ -52,9 +52,9 @@ int airformat_attr_eq(const void *p1, const void *p2)
 }
 
 /**
- * Control the 'airformat' attribute usage. 
+ * Control the 'redrose' attribute usage. 
  */
-tree airformat_attribute(tree *node, tree name, tree args, 
+tree redrose_attribute(tree *node, tree name, tree args, 
 	int flags, bool *no_add_attrs)
 { 
 	if (TREE_CODE(*node) != FUNCTION_DECL) {
@@ -218,10 +218,10 @@ enum type_name get_exact_type_name(tree type)
 }
 
 /**
- * Core logic that 'airformat' attribute will be inspected with the
+ * Core logic that 'redrose' attribute will be inspected with the
  * applied function to check its arguments.
  */
-tree catch_airformat_attr(tree *t, int *walk_subtrees, void *data)
+tree catch_redrose_attr(tree *t, int *walk_subtrees, void *data)
 {
 	tree fndecl, arg, arg_type, format_tree;
 	enum tree_code code;
@@ -466,9 +466,9 @@ tree catch_airformat_attr(tree *t, int *walk_subtrees, void *data)
 }
 
 /**
- * `airformat` callback that is called for each function node.
+ * `redrose` callback that is called for each function node.
  */
-void airformat_callback(void *event_data, void *user_data)
+void redrose_callback(void *event_data, void *user_data)
 {
 	tree node, attr, args, arg1, arg2, body;
 	struct custom_attr_info *info;
@@ -503,20 +503,20 @@ void airformat_callback(void *event_data, void *user_data)
 		if (!body)
 			return;
 		/* Traverses the function body to check function calls */
-		walk_tree(&body, catch_airformat_attr, NULL, NULL);
+		walk_tree(&body, catch_redrose_attr, NULL, NULL);
 	}
 }
  
 /**
- * Register the `airformat` attribute into plugin.
+ * Register the `redrose` attribute into plugin.
  */
-void register_airformat(void *event_data, void *user_data)
+void register_redrose(void *event_data, void *user_data)
 {
-	register_attribute(&airformat_attr);
+	register_attribute(&redrose_attr);
 }
 
 /**
- * Initialize the plugin with registered `airformat` attribute.
+ * Initialize the plugin with registered `redrose` attribute.
  */
 int plugin_init(struct plugin_name_args *plugin_info,
 					 struct plugin_gcc_version *plugin_version)
@@ -531,19 +531,19 @@ int plugin_init(struct plugin_name_args *plugin_info,
 	get_target_architecture(plugin_info);
  
 	/* Initialze the hash table with 'HTAB_SIZE'. */
-	custom_attr_map = htab_create(HTAB_SIZE, airformat_attr_hash, 
-		airformat_attr_eq, NULL); 
+	custom_attr_map = htab_create(HTAB_SIZE, redrose_attr_hash, 
+		redrose_attr_eq, NULL); 
  
 	register_callback(
 		base_name,                    /* Base name of plugin */
 		PLUGIN_ATTRIBUTES,            /* Registration event */
-		register_airformat,           /* Attribute handler callback */
+		register_redrose,           /* Attribute handler callback */
 		NULL                          /* No need external data */
 	);
 	register_callback(
 		base_name,                    /* Base name of plugin */
 		PLUGIN_PRE_GENERICIZE,        /* Registration event */
-		airformat_callback,           /* Attribute handler callback */
+		redrose_callback,           /* Attribute handler callback */
 		NULL                          /* No need external data */
 	); 
 	

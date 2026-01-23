@@ -1,4 +1,4 @@
-## The `airformat` Attribute Plugin Implementation
+## The `redrose` Attribute Plugin Implementation
 
 This project covers the writing new attribute plugin to change the behaviour of compiler 
 for function declarations that defined with this attribute. Shortly, this attribute gives 

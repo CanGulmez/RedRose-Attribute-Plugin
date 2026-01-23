@@ -1,4 +1,4 @@
-# Dockerfile for testing 'airformat' attribute plugin
+# Dockerfile for testing 'redrose' attribute plugin
 
 FROM base
 

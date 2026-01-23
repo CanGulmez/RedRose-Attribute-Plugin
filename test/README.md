@@ -1,4 +1,4 @@
-# The `airformat` Attribute Plugin Test
+# The `redrose` Attribute Plugin Test
 
 Test architectures: `x86_64` (native) , `armhf`, `aarch64`, `riscv64`
 Test versions     : `10`, `11`, `12`, `13`, `14`

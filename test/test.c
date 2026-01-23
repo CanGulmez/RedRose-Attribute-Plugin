@@ -1,5 +1,5 @@
 /**
- * The `airformat` Attribute Test Porgram
+ * The 'redrose' Attribute Test Porgram
  */
 
 #include <stdio.h>
@@ -7,40 +7,43 @@
 #include <stdbool.h>
 #include <unistd.h>
 
+unsigned char func(void) __attribute__((redrose(3, 4)));
+
 /**
  * Correct attribute declaration
  */
-#define __airformat__     __attribute__((airformat(3, 4)))
 
-int __airformat__ DataGet(unsigned int ctlType, void *pvArg, const char *pcFormat, ...) { }
+#define __redrose__     __attribute__((redrose(3, 4)))
+
+int __redrose__ DataGet(unsigned int ctlType, void *pvArg, const char *pcFormat, ...) { }
 
 /**
  * Test Case 1: Apply the attribute to non-function object.
  */
-#define __airformat1__   __attribute__((airformat(3, 4)))
+#define __redrose1__   __attribute__((redrose(3, 4)))
 
-int __airformat1__ x;
+int __redrose1__ x;
  
 /**
  * Test Case 2: Define the one argument of attribute declaration as string.
  */
-#define __airformat2__   __attribute__((airformat("3", 4)))
+#define __redrose2__   __attribute__((redrose("3", 4)))
 
-int __airformat2__ DataGet2(unsigned int ctlType, void *pvArg, const char *pcFormat, ...) { }
+int __redrose2__ DataGet2(unsigned int ctlType, void *pvArg, const char *pcFormat, ...) { }
 
 /**
  * Test Case 3: Use missing arguments for attribute declaration.
  */
-#define __airformat3__     __attribute__((airformat(3)))
+#define __redrose3__     __attribute__((redrose(3)))
 
-int __airformat3__ DataGet3(unsigned int ctlType, void *pvArg, const char *pcFormat, ...) { }
+int __redrose3__ DataGet3(unsigned int ctlType, void *pvArg, const char *pcFormat, ...) { }
  
 /**
  * Test Case 4: Use extra arguments for attribute declaration.
  */
-#define __airformat4__     __attribute__((airformat(3, 4, 5)))
+#define __redrose4__     __attribute__((redrose(3, 4, 5)))
 
-int __airformat4__ DataGet4(unsigned int ctlType, void *pvArg, const char *pcFormat, ...) { }
+int __redrose4__ DataGet4(unsigned int ctlType, void *pvArg, const char *pcFormat, ...) { }
  
 int *func1(void **a, void *b) { }
 int *func2(void *a) { }

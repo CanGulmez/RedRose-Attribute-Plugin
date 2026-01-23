@@ -1,5 +1,5 @@
 /** 
- * The 'airformat' Attribute Plugin Implementation
+ * The 'redrose' Attribute Plugin Implementation
  */
 
 #ifndef __ATTR_PLUGIN
@@ -47,7 +47,7 @@
 
 /* Constant definations */
  
-#define ATTR_NAME                            "airformat" 
+#define ATTR_NAME                            "redrose" 
 #define BUFFER_SIZE                          1024
 #define HTAB_SIZE                            256   
 
@@ -113,9 +113,9 @@
 #define FMT_r                                'r'
  
 #define PLUGIN_ERROR_KEY                     "Unexpected plugin argument key: '%s'"
-#define PLUGIN_ERROR_SCOPE                   "'airformat' attribute only can be applied to functions"
-#define PLUGIN_ERROR_ARG_NUM                 "'airformat' attribute expects just two arguments"
-#define PLUGIN_ERROR_ARG_TYPE                "'airformat' attribute expects constant integer arguments"
+#define PLUGIN_ERROR_SCOPE                   "'redrose' attribute only can be applied to functions"
+#define PLUGIN_ERROR_ARG_NUM                 "'redrose' attribute expects just two arguments"
+#define PLUGIN_ERROR_ARG_TYPE                "'redrose' attribute expects constant integer arguments"
 #define PLUGIN_ERROR_ATTR_NUM                "Not found any argument to inspect with format specifier"
 #define PLUGIN_ERROR_FMT                     "Cannot get the format specifiers properly"
 
@@ -171,17 +171,17 @@ struct custom_attr_info {                    /* Hash table info */
 unsigned char S(const char* __restrict__, const char* __restrict__);
 const char* get_current_time(const char* __restrict__);
 void get_target_architecture(struct plugin_name_args*);
-hashval_t airformat_attr_hash(const void*);
-int airformat_attr_eq(const void*, const void*);
-tree airformat_attribute(tree *, tree, tree, int, bool *);
+hashval_t redrose_attr_hash(const void*);
+int redrose_attr_eq(const void*, const void*);
+tree redrose_attribute(tree *, tree, tree, int, bool *);
 const char *get_code_line(const char* __restrict__, unsigned int);
 enum type_name get_exact_type_name(tree);
-tree catch_airformat_attr(tree*, int*, void*);
-void airformat_callback(void*, void*);
-void register_airformat(void *, void *);
+tree catch_redrose_attr(tree*, int*, void*);
+void redrose_callback(void*, void*);
+void register_redrose(void *, void *);
 int plugin_init(struct plugin_name_args*, struct plugin_gcc_version*);
  
-static struct attribute_spec airformat_attr = {
+static struct attribute_spec redrose_attr = {
 	.name = ATTR_NAME,                     /* attribute name */
 	.min_length = 0,                       /* min number of arguments */
 	.max_length = -1,                      /* max number of arguments */
@@ -189,7 +189,7 @@ static struct attribute_spec airformat_attr = {
 	.type_required = false,                /* only for data types */
 	.function_type_required = false,       /* only for function pointer type */
 	.affects_type_identity = false,        /* requires type alising? */
-	.handler = airformat_attribute,        /* attribute handler */
+	.handler = redrose_attribute,        /* attribute handler */
 	.exclude = NULL                        /* bitmask for other attributes */
 }; 
  

@@ -1,4 +1,4 @@
-# The `airformat` Attribute Build System
+# The `redrose` Attribute Build System
 
 MAJOR := 1
 MINOR := 0

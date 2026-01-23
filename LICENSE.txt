@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) [2025] ['airformat' attribute]
+Copyright (c) [2025] ['redrose' attribute]
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

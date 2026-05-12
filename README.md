@@ -92,3 +92,6 @@ To build, list, run and remove the whole architectures and versions:
 sudo ./test-plugin.sh all all all
 ```
 
+For example, below is the test result from x86_64 arch and gcc 14:
+
+![RedRose Attribute Plugin - Test Result](docs/test_result.png)
